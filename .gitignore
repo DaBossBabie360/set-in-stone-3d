@@ -5,3 +5,4 @@ __pycache__/
 dist/
 build/
 .sis3d_highscore
+.sis3d_achievements
