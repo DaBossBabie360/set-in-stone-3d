@@ -3832,7 +3832,8 @@ class Game(ShowBase):
         else:
             self._sprinting = False
             speed_mul = 1.0
-            self.stamina = min(1.0, self.stamina + STAMINA_REGEN * dt)
+            if self.eyes_closed:
+                self.stamina = min(1.0, self.stamina + STAMINA_REGEN * dt)
 
         # Adrenal mix speed boost
         if self._adrenal_timer > 0:
@@ -4700,8 +4701,8 @@ class Game(ShowBase):
             # Decay danger level when eyes open (world frozen)
             self._danger_level = max(0, self._danger_level - dt * 1.5)
 
-        # Stamina regen when not moving (eyes open or hidden)
-        if not self.eyes_closed or self.hidden:
+        # Stamina regen only when eyes closed or hidden
+        if self.eyes_closed or self.hidden:
             self.stamina = min(1.0, self.stamina + STAMINA_REGEN * dt * 0.5)
 
         # Score combo decay
@@ -4860,9 +4861,14 @@ class Game(ShowBase):
                 self.hud.hide_style_rank()
 
         # ─── Film grain + danger vignette ────────────────────────────
-        grain_intensity = 0.06 + enemy_proximity_factor * 0.09
+        epf = getattr(self, '_nearest_enemy_dist', None)
+        if epf is not None and epf < 8.0:
+            enemy_prox = max(0.0, 1.0 - epf / 8.0)
+        else:
+            enemy_prox = 0.0
+        grain_intensity = 0.06 + enemy_prox * 0.09
         self.hud.update_film_grain(grain_intensity)
-        self.hud.set_danger_alpha(enemy_proximity_factor)
+        self.hud.set_danger_alpha(enemy_prox)
 
         # minimap
         self.hud.update_minimap(
