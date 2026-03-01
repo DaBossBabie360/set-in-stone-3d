@@ -42,42 +42,118 @@ class HUD:
         self.title_root = base.aspect2d.attachNewNode("title_root")
         self._nodes.append(self.title_root)
 
+        # Full-screen dark atmospheric background
+        DirectFrame(
+            frameColor=(0.03, 0.03, 0.05, 0.90),
+            frameSize=(-2.0, 2.0, -1.1, 1.1),
+            pos=(0, 0, 0),
+            parent=self.title_root,
+        )
+        # Decorative border frame (outer)
+        for bx0, bx1, by0, by1 in [
+            (-1.55, 1.55, 0.88, 0.90),    # top
+            (-1.55, 1.55, -0.88, -0.86),   # bottom
+            (-1.55, -1.53, -0.88, 0.90),   # left
+            (1.53, 1.55, -0.88, 0.90),     # right
+        ]:
+            DirectFrame(
+                frameColor=(0.65, 0.48, 0.15, 0.45),
+                frameSize=(bx0, bx1, by0, by1),
+                pos=(0, 0, 0),
+                parent=self.title_root,
+            )
+        # Inner decorative border
+        for bx0, bx1, by0, by1 in [
+            (-1.48, 1.48, 0.84, 0.85),     # top
+            (-1.48, 1.48, -0.84, -0.83),    # bottom
+            (-1.48, -1.47, -0.84, 0.85),    # left
+            (1.47, 1.48, -0.84, 0.85),      # right
+        ]:
+            DirectFrame(
+                frameColor=(0.55, 0.40, 0.12, 0.30),
+                frameSize=(bx0, bx1, by0, by1),
+                pos=(0, 0, 0),
+                parent=self.title_root,
+            )
+
+        # Decorative divider line below title
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.40),
+            frameSize=(-0.6, 0.6, -0.003, 0.003),
+            pos=(0, 0, 0.34),
+            parent=self.title_root,
+        )
+        # Diamond ornament at center of divider
+        DirectFrame(
+            frameColor=(0.80, 0.60, 0.18, 0.55),
+            frameSize=(-0.015, 0.015, -0.015, 0.015),
+            pos=(0, 0, 0.34),
+            parent=self.title_root,
+        )
+
         self._title_text = OnscreenText(
             text="SET IN STONE",
-            pos=(0, 0.52), scale=0.14, fg=_C_ACCENT,
-            shadow=(0, 0, 0, 0.8), shadowOffset=(0.04, 0.04),
+            pos=(0, 0.55), scale=0.16, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.9), shadowOffset=(0.05, 0.05),
             align=TextNode.ACenter, parent=self.title_root,
             font=None, mayChange=True,
         )
         self._subtitle = OnscreenText(
-            text="A Game of Sight and Stone",
-            pos=(0, 0.38), scale=0.048, fg=_C_DIM,
+            text="A   G a m e   o f   S i g h t   a n d   S t o n e",
+            pos=(0, 0.40), scale=0.038, fg=(0.70, 0.62, 0.50, 0.85),
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=True,
         )
+
+        # Settings panel background
+        DirectFrame(
+            frameColor=(0.06, 0.07, 0.10, 0.60),
+            frameSize=(-0.65, 0.65, -0.10, 0.10),
+            pos=(0, 0, 0.12),
+            parent=self.title_root,
+        )
         self._diff_text = OnscreenText(
-            text="", pos=(0, 0.16), scale=0.045, fg=_C_WHITE,
+            text="", pos=(0, 0.16), scale=0.042, fg=_C_WHITE,
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=True,
         )
         self._mut_text = OnscreenText(
-            text="", pos=(0, 0.08), scale=0.04, fg=_C_CYAN,
+            text="", pos=(0, 0.09), scale=0.036, fg=_C_CYAN,
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=True,
         )
         self._cam_status_text = OnscreenText(
-            text="", pos=(0, -0.02), scale=0.032, fg=_C_GREEN,
+            text="", pos=(0, 0.01), scale=0.030, fg=_C_GREEN,
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=True,
         )
+
+        # Divider above controls
+        DirectFrame(
+            frameColor=(0.45, 0.35, 0.12, 0.25),
+            frameSize=(-0.5, 0.5, -0.002, 0.002),
+            pos=(0, 0, -0.06),
+            parent=self.title_root,
+        )
+
         self._start_text = OnscreenText(
             text=(
                 "[ ENTER ] Start   |   [ N ] Skip Tutorial   |   [ H ] How-To Guide\n"
-                "1/2/3 Difficulty   |   M Mutator   |   C Camera   |   B Calibrate"
+                "1/2/3 Difficulty   |   M Mutator   |   C Camera   |   B Calibrate\n"
+                "[ A ] Admin Mode"
             ),
-            pos=(0, -0.12), scale=0.032, fg=_C_DIM,
+            pos=(0, -0.12), scale=0.030, fg=(0.65, 0.62, 0.55, 0.90),
+            shadow=(0, 0, 0, 0.5), shadowOffset=(0.02, 0.02),
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=True,
+        )
+
+        # Controls section with subtle panel background
+        DirectFrame(
+            frameColor=(0.05, 0.06, 0.08, 0.50),
+            frameSize=(-0.85, 0.85, -0.22, 0.03),
+            pos=(0, 0, -0.35),
+            parent=self.title_root,
         )
         self._controls_text = OnscreenText(
             text=(
@@ -89,9 +165,35 @@ class HUD:
                 "F  Throw rock (stun)   G  Throw distraction\n"
                 "1-3 Select item   TAB Craft   I Inventory   P Pause"
             ),
-            pos=(0, -0.30), scale=0.028, fg=_C_DIM,
+            pos=(0, -0.28), scale=0.026, fg=(0.50, 0.48, 0.44, 0.75),
             align=TextNode.ACenter, parent=self.title_root,
             mayChange=False,
+        )
+
+        # Admin mode indicator (hidden by default)
+        self._admin_bg = DirectFrame(
+            frameColor=(0.80, 0.15, 0.10, 0.55),
+            frameSize=(-0.28, 0.28, -0.022, 0.022),
+            pos=(0, 0, -0.64),
+            parent=self.title_root,
+        )
+        self._admin_text = OnscreenText(
+            text="ADMIN MODE: ON   [ ] Skip Floor",
+            pos=(0, -0.65), scale=0.028,
+            fg=(1.0, 0.85, 0.25, 1.0),
+            shadow=(0, 0, 0, 0.8), shadowOffset=(0.02, 0.02),
+            align=TextNode.ACenter, parent=self.title_root,
+            mayChange=True,
+        )
+        self._admin_bg.hide()
+        self._admin_text.hide()
+
+        # Atmospheric flavor text at bottom
+        OnscreenText(
+            text="The curse binds you. Open your eyes to see... but you turn to stone.",
+            pos=(0, -0.72), scale=0.022,
+            fg=(0.42, 0.38, 0.32, 0.55),
+            align=TextNode.ACenter, parent=self.title_root,
         )
         self.title_root.hide()
 
@@ -99,76 +201,238 @@ class HUD:
         self._howto_root = base.aspect2d.attachNewNode("howto_root")
         self._nodes.append(self._howto_root)
         _howto_bg = DirectFrame(
-            frameColor=(0.03, 0.04, 0.06, 0.92),
-            frameSize=(-1.6, 1.6, -1.0, 1.0),
+            frameColor=(0.02, 0.03, 0.05, 0.95),
+            frameSize=(-1.7, 1.7, -1.05, 1.05),
             pos=(0, 0, 0),
             parent=self._howto_root,
         )
+        # Decorative border frame
+        for bx0, bx1, by0, by1 in [
+            (-1.62, 1.62, 0.95, 0.97),
+            (-1.62, 1.62, -0.92, -0.90),
+            (-1.62, -1.60, -0.92, 0.97),
+            (1.60, 1.62, -0.92, 0.97),
+        ]:
+            DirectFrame(
+                frameColor=(0.55, 0.40, 0.12, 0.40),
+                frameSize=(bx0, bx1, by0, by1),
+                pos=(0, 0, 0),
+                parent=self._howto_root,
+            )
         OnscreenText(
             text="H O W   T O   P L A Y",
-            pos=(0, 0.82), scale=0.09, fg=_C_ACCENT,
-            shadow=(0, 0, 0, 0.9), shadowOffset=(0.03, 0.03),
+            pos=(0, 0.88), scale=0.080, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.9), shadowOffset=(0.04, 0.04),
             align=TextNode.ACenter, parent=self._howto_root,
         )
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.35),
+            frameSize=(-0.45, 0.45, -0.003, 0.003),
+            pos=(0, 0, 0.83),
+            parent=self._howto_root,
+        )
+
+        # ── LEFT COLUMN ──
+        _col_left = -1.50
+
         OnscreenText(
             text=(
                 "THE CURSE OF STONE\n"
-                "Your eyes are your prison. Open them to scout — but you turn to\n"
-                "stone, frozen in place. Close them (hold SPACE) to move freely,\n"
-                "but enemies awaken when you cannot see.\n"
+                "Open eyes to scout — but you freeze in place.\n"
+                "Close them (SPACE) to move — but enemies awaken.\n"
                 "\n"
-                "YOUR MISSION\n"
-                "Find ancient runes hidden in the dungeon. Place them on stone\n"
-                "pedestals by pressing E. Once all runes are set, reach the exit.\n"
+                "YOUR MISSION  —  Survive 3 dungeon floors.\n"
+                "Find runes, place on pedestals (E), reach the exit.\n"
+                "Choose a perk between floors (1/2/3, N to skip).\n"
             ),
-            pos=(-1.1, 0.60), scale=0.032, fg=_C_WHITE,
+            pos=(_col_left, 0.74), scale=0.034, fg=_C_WHITE,
             align=TextNode.ALeft, parent=self._howto_root,
-            wordwrap=60,
+            wordwrap=42,
         )
+
+        # Controls
         OnscreenText(
             text=(
                 "CONTROLS\n"
-                "SPACE ........... Close eyes (hold to move freely)\n"
-                "WASD ............ Walk (only while eyes closed)\n"
-                "SHIFT ........... Sprint (drains stamina) / Peek in closet\n"
-                "Mouse ........... Look around\n"
-                "E ............... Hide in closet / Place rune on pedestal\n"
-                "Q ............... Lockpick locked door\n"
-                "F ............... Throw rock at enemy (stuns them)\n"
-                "G ............... Throw distraction (bottle / noisemaker)\n"
-                "TAB ............. Open crafting menu\n"
-                "Z/V ............. Cycle recipes     X  Craft selected\n"
-                "I ............... Inventory         P  Pause     R  Restart\n"
+                "SPACE ........ Close eyes (hold to move)\n"
+                "WASD ......... Walk (eyes closed only)\n"
+                "SHIFT ........ Sprint / Peek in closet\n"
+                "Mouse ........ Look around\n"
+                "E ............ Hide in closet / Place rune\n"
+                "Q ............ Lockpick locked door\n"
+                "F ............ Throw rock (stuns enemy)\n"
+                "G ............ Throw distraction\n"
+                "TAB .......... Crafting    I Inventory\n"
+                "P ............ Pause    R Restart    ESC Quit\n"
             ),
-            pos=(-1.1, 0.20), scale=0.028, fg=_C_DIM,
+            pos=(_col_left, 0.30), scale=0.032, fg=(0.60, 0.58, 0.52, 0.90),
             align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Crafting section
+        DirectFrame(
+            frameColor=(0.05, 0.08, 0.12, 0.50),
+            frameSize=(-1.52, -0.02, -0.13, 0.03),
+            pos=(0, 0, -0.17),
+            parent=self._howto_root,
         )
         OnscreenText(
             text=(
-                "CRAFTING  (collect scrap + chemicals from the dungeon)\n"
-                "  Noisemaker ...... 2 scrap ............. Lure enemies away\n"
-                "  Adrenal Mix ..... 1 scrap + 1 chem .... Speed boost + stealth\n"
-                "  Lockpick Kit .... 2 scrap + 1 chem .... Open locked doors\n"
+                "CRAFTING  (scrap + chemicals from dungeon)\n"
+                "  Noisemaker ... 2 scrap ......... Lure enemies\n"
+                "  Adrenal Mix .. 1 scrap + 1 chem  Speed + stealth\n"
+                "  Lockpick Kit . 2 scrap + 1 chem  Open locked doors\n"
             ),
-            pos=(-1.1, -0.20), scale=0.028, fg=_C_CYAN,
+            pos=(_col_left, -0.16), scale=0.032, fg=_C_CYAN,
             align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Enemies section
+        DirectFrame(
+            frameColor=(0.08, 0.04, 0.04, 0.40),
+            frameSize=(-1.52, -0.02, -0.16, 0.03),
+            pos=(0, 0, -0.38),
+            parent=self._howto_root,
+        )
+        OnscreenText(
+            text=(
+                "ENEMIES  (5 color-coded types)\n"
+                "  Normal (white)   Stalker (purple, fast)\n"
+                "  Brute (red, slow)  Phantom (green, fast)\n"
+                "  Lurker (yellow, steady)\n"
+                "  The Warden (boss) — charges & screams!\n"
+            ),
+            pos=(_col_left, -0.37), scale=0.032, fg=(0.9, 0.45, 0.35, 0.9),
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Tips section
+        DirectFrame(
+            frameColor=(0.04, 0.06, 0.05, 0.40),
+            frameSize=(-1.52, -0.02, -0.20, 0.03),
+            pos=(0, 0, -0.60),
+            parent=self._howto_root,
         )
         OnscreenText(
             text=(
                 "SURVIVAL TIPS\n"
                 "  * Enemies ONLY move when your eyes are closed\n"
-                "  * Enemies can only see in FRONT of them\n"
-                "  * Hide in closets to stay safe — peek with SHIFT\n"
-                "  * Throw rocks to stun enemies, distractions to lure them\n"
-                "  * The minimap reveals areas you have explored\n"
-                "  * Craft an Adrenal Mix for a burst of speed and brief stealth\n"
+                "  * Enemies see in front — sneak behind them\n"
+                "  * Hide in closets, peek with SHIFT\n"
+                "  * Spike traps stun enemies too!\n"
+                "  * Cracked walls hide secret passages\n"
+                "  * Pick up lore scrolls for bonus score\n"
             ),
-            pos=(-1.1, -0.42), scale=0.028, fg=_C_GREEN,
+            pos=(_col_left, -0.59), scale=0.032, fg=_C_GREEN,
             align=TextNode.ALeft, parent=self._howto_root,
         )
+
+        # ── RIGHT COLUMN ──
+        _col_right_x = 0.15
+
+        # Title screen options
         OnscreenText(
-            text="[ ENTER ] Continue to Title Screen   |   Press H on title to return here",
-            pos=(0, -0.82), scale=0.032, fg=_C_DIM,
+            text=(
+                "TITLE SCREEN\n"
+                "1 / 2 / 3 .... Difficulty (Casual/Jam/Nightmare)\n"
+                "M ............ Cycle mutator\n"
+                "C ............ Toggle webcam blink detection\n"
+                "B ............ Calibrate blink threshold\n"
+                "H ............ This how-to guide\n"
+                "ENTER ........ Start    N Skip tutorials\n"
+            ),
+            pos=(_col_right_x, 0.74), scale=0.032, fg=(0.65, 0.62, 0.55, 0.90),
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Webcam section
+        DirectFrame(
+            frameColor=(0.06, 0.05, 0.10, 0.45),
+            frameSize=(0.12, 1.58, -0.08, 0.03),
+            pos=(0, 0, 0.32),
+            parent=self._howto_root,
+        )
+        OnscreenText(
+            text=(
+                "BLINK DETECTION (optional webcam)\n"
+                "Toggle C, calibrate B on title screen.\n"
+                "Real blinks control eyes! SPACE as fallback.\n"
+            ),
+            pos=(_col_right_x, 0.33), scale=0.032, fg=(0.6, 0.55, 0.85, 0.9),
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Scoring section
+        DirectFrame(
+            frameColor=(0.08, 0.07, 0.03, 0.40),
+            frameSize=(0.12, 1.58, -0.16, 0.03),
+            pos=(0, 0, 0.10),
+            parent=self._howto_root,
+        )
+        OnscreenText(
+            text=(
+                "SCORING & RANKS\n"
+                "  Rune +180  Stun +35  Pickup +40  Lore +50\n"
+                "  No-damage floor bonus: +400\n"
+                "  Combo multiplier builds with rapid actions\n"
+                "  Floor rank: S / A / B / C / D\n"
+                "  S rank = +50%% score bonus\n"
+            ),
+            pos=(_col_right_x, 0.11), scale=0.032, fg=_C_ACCENT,
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Perks
+        DirectFrame(
+            frameColor=(0.05, 0.07, 0.05, 0.40),
+            frameSize=(0.12, 1.58, -0.14, 0.03),
+            pos=(0, 0, -0.18),
+            parent=self._howto_root,
+        )
+        OnscreenText(
+            text=(
+                "PERKS (choose between floors: 1/2/3, N skip)\n"
+                "  Swift Feet, Iron Lungs, Heavy Hand,\n"
+                "  Eagle Eye, Deep Pockets, Lucky Pick,\n"
+                "  Stone Skin, Shadow Step, Scavenger,\n"
+                "  Adrenaline — each lasts the entire run\n"
+            ),
+            pos=(_col_right_x, -0.17), scale=0.032, fg=_C_GREEN,
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Achievements
+        DirectFrame(
+            frameColor=(0.07, 0.05, 0.08, 0.40),
+            frameSize=(0.12, 1.58, -0.12, 0.03),
+            pos=(0, 0, -0.41),
+            parent=self._howto_root,
+        )
+        OnscreenText(
+            text=(
+                "ACHIEVEMENTS (12 — persistent across runs)\n"
+                "  First Strike, Survivor, Ghost, Brawler,\n"
+                "  Speed Demon, Collector, Combo Master,\n"
+                "  Explorer, Warden Slayer, Chronicler...\n"
+            ),
+            pos=(_col_right_x, -0.40), scale=0.032, fg=(0.7, 0.55, 0.8, 0.9),
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        # Hazards note
+        OnscreenText(
+            text=(
+                "WARNING: This game contains jumpscares.\n"
+                "Spike traps and bosses guard later floors!"
+            ),
+            pos=(_col_right_x, -0.62), scale=0.033, fg=_C_RED,
+            align=TextNode.ALeft, parent=self._howto_root,
+        )
+
+        OnscreenText(
+            text="[ ENTER ] Continue to Title   |   H to return here",
+            pos=(0, -0.88), scale=0.035, fg=(0.55, 0.50, 0.42, 0.80),
+            shadow=(0, 0, 0, 0.5), shadowOffset=(0.02, 0.02),
             align=TextNode.ACenter, parent=self._howto_root,
         )
         self._howto_root.hide()
@@ -177,23 +441,36 @@ class HUD:
         self._tut_root = base.aspect2d.attachNewNode("tutorial")
         self._nodes.append(self._tut_root)
         self._tut_bg = DirectFrame(
-            frameColor=(0.04, 0.05, 0.07, 0.80),
-            frameSize=(-1.4, 1.4, -0.22, 0.22),
+            frameColor=(0.03, 0.04, 0.06, 0.88),
+            frameSize=(-1.5, 1.5, -0.26, 0.26),
+            pos=(0, 0, 0.78),
+            parent=self._tut_root,
+        )
+        # Border accent lines on tutorial panel
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.50),
+            frameSize=(-1.48, 1.48, 0.24, 0.26),
+            pos=(0, 0, 0.78),
+            parent=self._tut_root,
+        )
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.30),
+            frameSize=(-1.48, 1.48, -0.26, -0.24),
             pos=(0, 0, 0.78),
             parent=self._tut_root,
         )
         self._tut_title = OnscreenText(
-            text="", pos=(0, 0.86), scale=0.055, fg=_C_ACCENT,
-            shadow=(0, 0, 0, 0.8), shadowOffset=(0.03, 0.03),
+            text="", pos=(0, 0.88), scale=0.052, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.9), shadowOffset=(0.03, 0.03),
             align=TextNode.ACenter, parent=self._tut_root, mayChange=True,
         )
         self._tut_hint = OnscreenText(
-            text="", pos=(0, 0.72), scale=0.032, fg=_C_WHITE,
+            text="", pos=(0, 0.74), scale=0.030, fg=_C_WHITE,
             align=TextNode.ACenter, parent=self._tut_root, mayChange=True,
         )
         self._tut_skip = OnscreenText(
             text="[ ENTER ] Continue   |   [ N ] Skip all tutorials",
-            pos=(0, 0.60), scale=0.025, fg=_C_DIM,
+            pos=(0, 0.58), scale=0.023, fg=(0.55, 0.50, 0.42, 0.70),
             align=TextNode.ACenter, parent=self._tut_root, mayChange=False,
         )
         self._tut_root.hide()
@@ -202,110 +479,170 @@ class HUD:
         self.hud_root = base.aspect2d.attachNewNode("hud_root")
         self._nodes.append(self.hud_root)
 
-        # top bar
+        # top bar — gradient-style with accent line
         self._topbar = DirectFrame(
-            frameColor=(0.04, 0.05, 0.07, 0.72),
-            frameSize=(-2.0, 2.0, -0.065, 0.065),
+            frameColor=(0.03, 0.04, 0.06, 0.80),
+            frameSize=(-2.0, 2.0, -0.070, 0.070),
             pos=(0, 0, 0.95),
             parent=self.hud_root,
         )
+        # Gold accent line at bottom of top bar
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.45),
+            frameSize=(-2.0, 2.0, -0.003, 0.003),
+            pos=(0, 0, 0.878),
+            parent=self.hud_root,
+        )
         self._eye_label = OnscreenText(
-            text="", pos=(-1.65, 0.94), scale=0.038, fg=_C_ACCENT,
+            text="", pos=(-1.65, 0.94), scale=0.040, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.6), shadowOffset=(0.02, 0.02),
             align=TextNode.ALeft, parent=self.hud_root, mayChange=True,
         )
         self._stats_label = OnscreenText(
-            text="", pos=(0, 0.94), scale=0.032, fg=_C_WHITE,
+            text="", pos=(0, 0.94), scale=0.030, fg=(0.85, 0.82, 0.75, 1),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
         )
         self._rune_label = OnscreenText(
-            text="", pos=(1.65, 0.94), scale=0.032, fg=_C_PURPLE,
+            text="", pos=(1.65, 0.94), scale=0.030, fg=_C_PURPLE,
+            shadow=(0, 0, 0, 0.5), shadowOffset=(0.02, 0.02),
             align=TextNode.ARight, parent=self.hud_root, mayChange=True,
         )
 
-        # bottom bar
+        # bottom bar — styled with accent
         self._botbar = DirectFrame(
-            frameColor=(0.04, 0.05, 0.07, 0.65),
-            frameSize=(-2.0, 2.0, -0.075, 0.075),
+            frameColor=(0.03, 0.04, 0.06, 0.75),
+            frameSize=(-2.0, 2.0, -0.080, 0.080),
             pos=(0, 0, -0.94),
             parent=self.hud_root,
         )
+        # Gold accent line at top of bottom bar
+        DirectFrame(
+            frameColor=(0.65, 0.48, 0.15, 0.35),
+            frameSize=(-2.0, 2.0, -0.003, 0.003),
+            pos=(0, 0, -0.858),
+            parent=self.hud_root,
+        )
 
-        # hotbar slots (bottom center) — 3 slots now
+        # hotbar slots (bottom center) — enhanced look
         self._slot_frames: list = []
         self._slot_labels: list = []
-        slot_w = 0.22
-        total_w = slot_w * 3 + 0.03 * 2
+        slot_w = 0.24
+        total_w = slot_w * 3 + 0.04 * 2
         start_x = -total_w / 2 + slot_w / 2
         for i in range(3):
-            sx = start_x + i * (slot_w + 0.03)
+            sx = start_x + i * (slot_w + 0.04)
+            # Slot outer border
+            DirectFrame(
+                frameColor=(0.45, 0.35, 0.12, 0.35),
+                frameSize=(-slot_w / 2 - 0.005, slot_w / 2 + 0.005,
+                           -0.035, 0.035),
+                pos=(sx, 0, -0.94),
+                parent=self.hud_root,
+            )
             frame = DirectFrame(
-                frameColor=(0.08, 0.09, 0.12, 0.75),
-                frameSize=(-slot_w / 2, slot_w / 2, -0.03, 0.03),
+                frameColor=(0.06, 0.07, 0.10, 0.85),
+                frameSize=(-slot_w / 2, slot_w / 2, -0.032, 0.032),
                 pos=(sx, 0, -0.94),
                 parent=self.hud_root,
             )
             label = OnscreenText(
                 text="", pos=(sx, -0.955), scale=0.024, fg=_C_DIM,
+                shadow=(0, 0, 0, 0.4), shadowOffset=(0.01, 0.01),
                 align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
             )
+            # Key number badge (styled)
+            DirectFrame(
+                frameColor=(0.20, 0.18, 0.10, 0.55),
+                frameSize=(-0.012, 0.012, -0.012, 0.012),
+                pos=(sx - slot_w / 2 + 0.018, 0, -0.916),
+                parent=self.hud_root,
+            )
             OnscreenText(
-                text=str(i + 1), pos=(sx - slot_w / 2 + 0.02, -0.925),
-                scale=0.018, fg=_C_DIM,
-                align=TextNode.ALeft, parent=self.hud_root, mayChange=False,
+                text=str(i + 1), pos=(sx - slot_w / 2 + 0.018, -0.924),
+                scale=0.016, fg=_C_ACCENT,
+                align=TextNode.ACenter, parent=self.hud_root, mayChange=False,
             )
             self._slot_frames.append(frame)
             self._slot_labels.append(label)
 
         # hint at bottom right
         self._hint_label = OnscreenText(
-            text="", pos=(1.65, -0.95), scale=0.025, fg=_C_DIM,
+            text="", pos=(1.65, -0.955), scale=0.023, fg=(0.55, 0.50, 0.42, 0.80),
             align=TextNode.ARight, parent=self.hud_root, mayChange=True,
         )
 
-        # centre notice
+        # centre notice — larger with glow effect
         self._notice = OnscreenText(
-            text="", pos=(0, 0.3), scale=0.055, fg=_C_WHITE,
-            shadow=(0, 0, 0, 0.7), shadowOffset=(0.03, 0.03),
+            text="", pos=(0, 0.3), scale=0.058, fg=_C_WHITE,
+            shadow=(0, 0, 0, 0.85), shadowOffset=(0.04, 0.04),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
         )
         # context hint (near crosshair)
         self._context = OnscreenText(
-            text="", pos=(0, -0.12), scale=0.035, fg=_C_ACCENT,
+            text="", pos=(0, -0.12), scale=0.033, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.4), shadowOffset=(0.02, 0.02),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
         )
-        # crosshair
+        # crosshair — diamond style
         self._crosshair = OnscreenText(
-            text="+", pos=(0, -0.015), scale=0.05, fg=(1, 1, 1, 0.45),
+            text="+", pos=(0, -0.015), scale=0.045,
+            fg=(0.85, 0.78, 0.55, 0.50),
+            shadow=(0, 0, 0, 0.25), shadowOffset=(0.01, 0.01),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=False,
         )
 
-        # stamina bar (left side, below top bar)
+        # Admin mode badge (top-left, during gameplay)
+        self._admin_badge_bg = DirectFrame(
+            frameColor=(0.80, 0.15, 0.10, 0.50),
+            frameSize=(-0.09, 0.09, -0.015, 0.015),
+            pos=(-1.45, 0, 0.895),
+            parent=self.hud_root,
+        )
+        self._admin_badge = OnscreenText(
+            text="ADMIN", pos=(-1.45, 0.885), scale=0.022,
+            fg=(1.0, 0.85, 0.25, 1.0),
+            shadow=(0, 0, 0, 0.7), shadowOffset=(0.01, 0.01),
+            align=TextNode.ACenter, parent=self.hud_root, mayChange=False,
+        )
+        self._admin_badge_bg.hide()
+        self._admin_badge.hide()
+
+        # stamina bar (left side, below top bar) — styled with border
+        DirectFrame(
+            frameColor=(0.45, 0.35, 0.12, 0.30),
+            frameSize=(-0.155, 0.155, -0.015, 0.015),
+            pos=(-1.55, 0, 0.855),
+            parent=self.hud_root,
+        )
         self._stamina_bg = DirectFrame(
-            frameColor=(0.08, 0.08, 0.10, 0.65),
+            frameColor=(0.06, 0.06, 0.08, 0.75),
             frameSize=(-0.15, 0.15, -0.012, 0.012),
-            pos=(-1.55, 0, 0.87),
+            pos=(-1.55, 0, 0.855),
             parent=self.hud_root,
         )
         self._stamina_fill = DirectFrame(
-            frameColor=(0.2, 0.85, 0.4, 0.85),
+            frameColor=(0.2, 0.85, 0.4, 0.90),
             frameSize=(-0.15, 0.15, -0.010, 0.010),
-            pos=(-1.55, 0, 0.87),
+            pos=(-1.55, 0, 0.855),
             parent=self.hud_root,
         )
         self._stamina_label = OnscreenText(
-            text="SPRINT", pos=(-1.55, 0.855), scale=0.018, fg=_C_DIM,
+            text="SPRINT", pos=(-1.55, 0.838), scale=0.016,
+            fg=(0.60, 0.55, 0.45, 0.80),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
         )
 
-        # combo display (below score in top bar area)
+        # combo display (below score in top bar)
         self._combo_label = OnscreenText(
-            text="", pos=(0, 0.895), scale=0.028, fg=_C_ORANGE,
+            text="", pos=(0, 0.895), scale=0.030, fg=_C_ORANGE,
+            shadow=(0, 0, 0, 0.6), shadowOffset=(0.02, 0.02),
             align=TextNode.ACenter, parent=self.hud_root, mayChange=True,
         )
 
         # compass / exit direction indicator
         self._compass_label = OnscreenText(
-            text="", pos=(-1.65, 0.87), scale=0.024, fg=_C_CYAN,
+            text="", pos=(-1.65, 0.83), scale=0.022, fg=_C_CYAN,
+            shadow=(0, 0, 0, 0.4), shadowOffset=(0.01, 0.01),
             align=TextNode.ALeft, parent=self.hud_root, mayChange=True,
         )
 
@@ -387,11 +724,19 @@ class HUD:
         self._nodes.append(self.minimap_node)
 
         self.minimap_back = DirectFrame(
-            frameColor=(0.05, 0.06, 0.08, 0.72),
-            frameSize=(-mm_w - 0.02, mm_w + 0.02, -mm_h - 0.02, mm_h + 0.02),
+            frameColor=(0.04, 0.05, 0.07, 0.80),
+            frameSize=(-mm_w - 0.025, mm_w + 0.025, -mm_h - 0.025, mm_h + 0.025),
             pos=(1.28, 0, 0.68),
             parent=base.aspect2d,
         )
+        # Minimap border accent
+        self._minimap_border = DirectFrame(
+            frameColor=(0.50, 0.38, 0.12, 0.35),
+            frameSize=(-mm_w - 0.028, mm_w + 0.028, -mm_h - 0.028, mm_h + 0.028),
+            pos=(1.28, 0, 0.68),
+            parent=base.aspect2d,
+        )
+        self._nodes.append(self._minimap_border)
         self._nodes.append(self.minimap_back)
         self.minimap_node.reparentTo(base.aspect2d)
 
@@ -460,10 +805,167 @@ class HUD:
         )
         self._inv_root.hide()
 
+        # ── achievement popup (slides in from top-right) ──
+        self._ach_root = base.aspect2d.attachNewNode("ach_root")
+        self._nodes.append(self._ach_root)
+        self._ach_bg = DirectFrame(
+            frameColor=(0.04, 0.06, 0.10, 0.92),
+            frameSize=(-0.42, 0.42, -0.065, 0.065),
+            pos=(1.18, 0, 0.78),
+            parent=self._ach_root,
+        )
+        # Gold border
+        DirectFrame(
+            frameColor=(0.85, 0.65, 0.15, 0.60),
+            frameSize=(-0.425, 0.425, -0.068, 0.068),
+            pos=(1.18, 0, 0.78),
+            parent=self._ach_root,
+        )
+        self._ach_title = OnscreenText(
+            text="ACHIEVEMENT", pos=(1.18, 0.80), scale=0.020,
+            fg=_C_ACCENT,
+            align=TextNode.ACenter, parent=self._ach_root, mayChange=True,
+        )
+        self._ach_name = OnscreenText(
+            text="", pos=(1.18, 0.765), scale=0.028,
+            fg=_C_WHITE,
+            shadow=(0, 0, 0, 0.8), shadowOffset=(0.02, 0.02),
+            align=TextNode.ACenter, parent=self._ach_root, mayChange=True,
+        )
+        self._ach_desc = OnscreenText(
+            text="", pos=(1.18, 0.735), scale=0.018,
+            fg=_C_DIM,
+            align=TextNode.ACenter, parent=self._ach_root, mayChange=True,
+        )
+        self._ach_root.hide()
+
+        # ── perk selection panel (between floors) ──
+        self._perk_root = base.aspect2d.attachNewNode("perk_root")
+        self._nodes.append(self._perk_root)
+        DirectFrame(
+            frameColor=(0.02, 0.03, 0.05, 0.90),
+            frameSize=(-2.0, 2.0, -1.1, 1.1),
+            pos=(0, 0, 0),
+            parent=self._perk_root,
+        )
+        # Decorative border
+        for bx0, bx1, by0, by1 in [
+            (-1.2, 1.2, 0.58, 0.60),
+            (-1.2, 1.2, -0.52, -0.50),
+            (-1.2, -1.18, -0.52, 0.60),
+            (1.18, 1.2, -0.52, 0.60),
+        ]:
+            DirectFrame(
+                frameColor=(0.65, 0.48, 0.15, 0.45),
+                frameSize=(bx0, bx1, by0, by1),
+                pos=(0, 0, 0),
+                parent=self._perk_root,
+            )
+        OnscreenText(
+            text="CHOOSE AN UPGRADE",
+            pos=(0, 0.48), scale=0.065, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.9), shadowOffset=(0.04, 0.04),
+            align=TextNode.ACenter, parent=self._perk_root,
+        )
+        # Divider
+        DirectFrame(
+            frameColor=(0.55, 0.40, 0.12, 0.35),
+            frameSize=(-0.6, 0.6, -0.003, 0.003),
+            pos=(0, 0, 0.40),
+            parent=self._perk_root,
+        )
+        self._perk_cards: list = []
+        self._perk_labels: list = []
+        self._perk_descs: list = []
+        card_w = 0.34
+        spacing = 0.04
+        total_card_w = 3 * card_w + 2 * spacing
+        for i in range(3):
+            cx = -total_card_w / 2 + card_w / 2 + i * (card_w + spacing)
+            # Card outer border
+            DirectFrame(
+                frameColor=(0.50, 0.38, 0.12, 0.40),
+                frameSize=(-card_w / 2 - 0.005, card_w / 2 + 0.005, -0.22, 0.22),
+                pos=(cx, 0, -0.02),
+                parent=self._perk_root,
+            )
+            card = DirectFrame(
+                frameColor=(0.06, 0.08, 0.12, 0.85),
+                frameSize=(-card_w / 2, card_w / 2, -0.215, 0.215),
+                pos=(cx, 0, -0.02),
+                parent=self._perk_root,
+            )
+            self._perk_cards.append(card)
+            label = OnscreenText(
+                text="", pos=(cx, 0.12), scale=0.032, fg=_C_WHITE,
+                shadow=(0, 0, 0, 0.7), shadowOffset=(0.02, 0.02),
+                align=TextNode.ACenter, parent=self._perk_root, mayChange=True,
+            )
+            self._perk_labels.append(label)
+            desc = OnscreenText(
+                text="", pos=(cx, 0.02), scale=0.022, fg=_C_DIM,
+                align=TextNode.ACenter, parent=self._perk_root, mayChange=True,
+                wordwrap=14,
+            )
+            self._perk_descs.append(desc)
+            # Key badge
+            OnscreenText(
+                text=str(i + 1), pos=(cx, -0.18), scale=0.035,
+                fg=_C_ACCENT,
+                align=TextNode.ACenter, parent=self._perk_root,
+            )
+        self._perk_hint = OnscreenText(
+            text="Press 1, 2, or 3 to choose  |  ENTER to skip",
+            pos=(0, -0.42), scale=0.026, fg=_C_DIM,
+            align=TextNode.ACenter, parent=self._perk_root, mayChange=True,
+        )
+        self._perk_root.hide()
+
+        # ── style rank display (large letter in center) ──
+        self._rank_root = base.aspect2d.attachNewNode("rank_root")
+        self._nodes.append(self._rank_root)
+        self._rank_letter = OnscreenText(
+            text="", pos=(0, 0.15), scale=0.25, fg=_C_ACCENT,
+            shadow=(0, 0, 0, 0.9), shadowOffset=(0.06, 0.06),
+            align=TextNode.ACenter, parent=self._rank_root, mayChange=True,
+        )
+        self._rank_subtitle = OnscreenText(
+            text="", pos=(0, -0.02), scale=0.035,
+            fg=_C_WHITE,
+            shadow=(0, 0, 0, 0.6), shadowOffset=(0.02, 0.02),
+            align=TextNode.ACenter, parent=self._rank_root, mayChange=True,
+        )
+        self._rank_bonus = OnscreenText(
+            text="", pos=(0, -0.08), scale=0.030,
+            fg=_C_GREEN,
+            align=TextNode.ACenter, parent=self._rank_root, mayChange=True,
+        )
+        self._rank_root.hide()
+
+        # ── film grain overlay ──
+        self._grain_root = base.aspect2d.attachNewNode("grain_root")
+        self._nodes.append(self._grain_root)
+        self._grain_dots: list = []
+        # Create a grid of tiny dots that will flicker
+        for gx in range(24):
+            for gy in range(16):
+                sx_g = -1.6 + gx * 0.14
+                sy_g = -0.95 + gy * 0.125
+                dot = DirectFrame(
+                    frameColor=(0.12, 0.10, 0.08, 0.0),
+                    frameSize=(-0.035, 0.035, -0.030, 0.030),
+                    pos=(sx_g, 0, sy_g),
+                    parent=self._grain_root,
+                )
+                self._grain_dots.append(dot)
+        self._grain_root.setTransparency(1)
+        self._grain_root.setBin("fixed", 42)
+
     # ── public API ───────────────────────────────────────────────────
 
     def show_title(self, diff_name: str, mut_name: str,
-                   cam_status: str = "") -> None:
+                   cam_status: str = "",
+                   admin_mode: bool = False) -> None:
         self.title_root.show()
         self.hud_root.hide()
         self._overlay_root.hide()
@@ -471,11 +973,21 @@ class HUD:
         self._inv_root.hide()
         self._tut_root.hide()
         self._howto_root.hide()
+        self._perk_root.hide()
+        self._rank_root.hide()
+        self._ach_root.hide()
         self.minimap_node.hide()
         self.minimap_back.hide()
+        self._minimap_border.hide()
         self._diff_text.setText(f"Difficulty: {diff_name}")
         self._mut_text.setText(f"Mutator: {mut_name}")
         self._cam_status_text.setText(cam_status)
+        if admin_mode:
+            self._admin_bg.show()
+            self._admin_text.show()
+        else:
+            self._admin_bg.hide()
+            self._admin_text.hide()
 
     def show_howto(self) -> None:
         """Show the how-to-play screen."""
@@ -488,9 +1000,23 @@ class HUD:
         self._tut_root.hide()
         self.minimap_node.hide()
         self.minimap_back.hide()
+        self._minimap_border.hide()
 
     def hide_howto(self) -> None:
         self._howto_root.hide()
+
+    def set_admin_badge(self, visible: bool) -> None:
+        """Show/hide the ADMIN badge during gameplay."""
+        if visible:
+            self._admin_badge_bg.show()
+            self._admin_badge.show()
+        else:
+            self._admin_badge_bg.hide()
+            self._admin_badge.hide()
+
+    def set_calibration_text(self, text: str) -> None:
+        """Update the calibration overlay label."""
+        self._cal_label.setText(text)
 
     def show_hud(self) -> None:
         self.title_root.hide()
@@ -499,6 +1025,7 @@ class HUD:
         self._overlay_root.hide()
         self.minimap_node.show()
         self.minimap_back.show()
+        self._minimap_border.show()
 
     def show_tutorial(self, title: str, hint: str) -> None:
         self._tut_root.show()
@@ -542,7 +1069,89 @@ class HUD:
     def hide_inventory(self) -> None:
         self._inv_root.hide()
 
-    def set_calibration_text(self, text: str) -> None:
+    # ── achievement popup ────────────────────────────────────────────
+
+    def show_achievement(self, name: str, desc: str) -> None:
+        """Show achievement popup (caller manages hide timer)."""
+        self._ach_name.setText(name)
+        self._ach_desc.setText(desc)
+        self._ach_root.show()
+
+    def hide_achievement(self) -> None:
+        self._ach_root.hide()
+
+    # ── perk selection ───────────────────────────────────────────────
+
+    def show_perk_selection(self, perks: list) -> None:
+        """Show perk selection panel. perks = [(name, desc), ...]"""
+        for i in range(3):
+            if i < len(perks):
+                self._perk_labels[i].setText(perks[i][0])
+                self._perk_descs[i].setText(perks[i][1])
+                self._perk_cards[i]["frameColor"] = (0.06, 0.08, 0.12, 0.85)
+            else:
+                self._perk_labels[i].setText("")
+                self._perk_descs[i].setText("")
+        self._perk_root.show()
+        self.hud_root.hide()
+        self.minimap_node.hide()
+        self.minimap_back.hide()
+        self._minimap_border.hide()
+
+    def hide_perk_selection(self) -> None:
+        self._perk_root.hide()
+        self.hud_root.show()
+        self.minimap_node.show()
+        self.minimap_back.show()
+        self._minimap_border.show()
+
+    def highlight_perk(self, index: int) -> None:
+        """Highlight selected perk card."""
+        for i in range(3):
+            if i == index:
+                self._perk_cards[i]["frameColor"] = (0.15, 0.18, 0.08, 0.95)
+            else:
+                self._perk_cards[i]["frameColor"] = (0.06, 0.08, 0.12, 0.85)
+
+    # ── style rank ───────────────────────────────────────────────────
+
+    def show_style_rank(self, rank: str, subtitle: str, bonus: str) -> None:
+        """Show big rank letter (S/A/B/C/D) with subtitle."""
+        self._rank_letter.setText(rank)
+        self._rank_subtitle.setText(subtitle)
+        self._rank_bonus.setText(bonus)
+        # Color by rank
+        colors = {
+            "S": (1.0, 0.85, 0.15, 1),
+            "A": (0.15, 0.95, 0.35, 1),
+            "B": (0.30, 0.70, 0.95, 1),
+            "C": (0.75, 0.55, 0.20, 1),
+            "D": (0.65, 0.25, 0.20, 1),
+        }
+        self._rank_letter.setFg(colors.get(rank, _C_WHITE))
+        self._rank_root.show()
+
+    def hide_style_rank(self) -> None:
+        self._rank_root.hide()
+
+    # ── film grain ───────────────────────────────────────────────────
+
+    def update_film_grain(self, intensity: float = 0.08) -> None:
+        """Update film grain effect — randomize dot alphas."""
+        import random as _rng
+        for dot in self._grain_dots:
+            if _rng.random() < 0.35:
+                a = _rng.uniform(0.0, intensity)
+                dot["frameColor"] = (
+                    _rng.uniform(0.08, 0.15),
+                    _rng.uniform(0.06, 0.12),
+                    _rng.uniform(0.04, 0.10),
+                    a,
+                )
+            else:
+                dot["frameColor"] = (0.1, 0.08, 0.06, 0.0)
+
+
         self._cal_label.setText(text)
 
     def set_danger_alpha(self, alpha: float) -> None:
@@ -585,8 +1194,14 @@ class HUD:
         for i in range(3):
             self._slot_labels[i].setText(f"{SLOT_NAMES[i]}:{counts[i]}")
             if i == active_slot:
-                self._slot_frames[i]["frameColor"] = (0.22, 0.20, 0.08, 0.85)
+                self._slot_frames[i]["frameColor"] = (0.18, 0.16, 0.06, 0.90)
                 self._slot_labels[i].setFg(_C_ACCENT)
+            else:
+                self._slot_frames[i]["frameColor"] = (0.06, 0.07, 0.10, 0.85)
+                self._slot_labels[i].setFg(_C_DIM)
+
+        # Hint label (outside hotbar loop)
+        if player_hidden:
             peek_hint = "  [SHIFT peek]" if not peeking else "  PEEKING"
             self._hint_label.setText(f"HIDDEN - E to leave  SPACE time{peek_hint}")
         else:

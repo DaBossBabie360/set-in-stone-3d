@@ -39,30 +39,42 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from direct.showbase.ShowBase import ShowBase
 from panda3d.core import (
+    AmbientLight,
     CardMaker,
     Fog,
     KeyboardButton,
     NodePath,
     PerspectiveLens,
+    PointLight,
     WindowProperties,
     loadPrcFileData,
 )
 
 from hud import HUD
 from models import (
+    make_archway,
+    make_bat,
     make_bottle,
     make_cabinet,
     make_closet,
+    make_cobweb,
     make_crack_overlay,
+    make_debris,
+    make_doorframe,
     make_enemy_model,
     make_exclamation,
     make_lantern,
     make_noisemaker,
     make_pedestal,
+    make_pillar,
     make_question_mark,
+    make_rat,
     make_rock,
     make_rune,
+    make_scroll,
+    make_spike_trap,
     make_table,
+    make_torch,
     make_unit_cube,
 )
 
@@ -228,9 +240,115 @@ LORE_NOTES = [
     "The lanterns flicker when they're near. If the light dies, RUN.",
 ]
 
+# Enemy archetype definitions (visual + speed + vision)
+ENEMY_ARCHETYPES = {
+    "normal":  {"speed_mul": 1.0,  "scale": 1.0,  "color_tint": (1, 1, 1),       "vision": 10},
+    "stalker": {"speed_mul": 1.5,  "scale": 0.8,  "color_tint": (0.6, 0.4, 0.9), "vision": 8},
+    "brute":   {"speed_mul": 0.6,  "scale": 1.4,  "color_tint": (0.9, 0.3, 0.2), "vision": 12},
+    "phantom": {"speed_mul": 1.2,  "scale": 0.9,  "color_tint": (0.4, 0.8, 0.5), "vision": 9},
+    "lurker":  {"speed_mul": 0.9,  "scale": 1.1,  "color_tint": (0.8, 0.8, 0.2), "vision": 11},
+}
+
 # Closet detection risk
 CLOSET_DETECT_RANGE = 2.5     # tiles - enemy can hear peeking from this range
 CLOSET_DETECT_CHANCE = 0.12   # per-second chance of detection when peeking
+
+# ── Ultimate Upgrade Constants ───────────────────────────────────────
+
+# 1. Trap System
+TRAP_ARM_DELAY = 0.8          # seconds before trap re-arms
+TRAP_SPIKE_DURATION = 1.2     # seconds spikes stay extended
+TRAP_DAMAGE_COOLDOWN = 3.0    # player damage cooldown from traps
+TRAP_STUN_DURATION = 5.0      # how long enemies are stunned by traps
+
+# 2. Boss Enemy
+BOSS_SCALE = 1.35             # model scale multiplier
+BOSS_SPEED_MUL = 1.25         # speed multiplier
+BOSS_CHARGE_RANGE = 5.0       # tile distance to initiate charge
+BOSS_CHARGE_SPEED = 4.5       # tiles/sec during charge
+BOSS_SCREAM_COOLDOWN = 12.0   # seconds between screams
+
+# 3. Ambient Creatures
+CREATURE_RAT_COUNT = 6        # rats per level
+CREATURE_BAT_COUNT = 4        # bats per level
+CREATURE_RAT_SPEED = 2.5      # movement speed
+CREATURE_BAT_SPEED = 1.8      # flight speed
+
+# 4. Cinematic Floor Intro
+INTRO_DURATION = 2.5          # seconds for camera sweep
+INTRO_HEIGHT = 8.0            # camera height during sweep
+
+# 5. Film Grain
+GRAIN_INTENSITY_BASE = 0.06   # base grain opacity
+GRAIN_INTENSITY_FEAR = 0.15   # max grain when fear is high
+
+# 6. Achievements
+ACHIEVEMENTS = {
+    "first_stun":     ("First Strike",     "Stun your first enemy"),
+    "floor_clear":    ("Survivor",         "Complete Floor 1"),
+    "ten_stuns":      ("Brawler",          "Stun 10 enemies total"),
+    "no_damage":      ("Ghost",            "Clear a floor without damage"),
+    "speed_run":      ("Speed Demon",      "Clear a floor in under 90s"),
+    "all_runes":      ("Collector",        "Hold all runes at once"),
+    "high_combo":     ("Combo Master",     "Reach 4.0x combo"),
+    "nightmare_win":  ("Nightmare Victor", "Win on Nightmare"),
+    "secret_finder":  ("Explorer",         "Find a secret passage"),
+    "boss_slayer":    ("Warden Slayer",    "Stun the Warden"),
+    "perk_master":    ("Upgraded",         "Collect 3 perks"),
+    "lore_reader":    ("Chronicler",       "Read 5 lore notes"),
+}
+
+# 7. Perk System
+PERK_POOL = [
+    ("Swift Feet",      "+15% move speed",              "speed"),
+    ("Iron Lungs",      "+40% stamina capacity",        "stamina"),
+    ("Heavy Hand",      "+50% stun duration",           "stun_dur"),
+    ("Eagle Eye",       "+3 vision range",              "vision"),
+    ("Deep Pockets",    "+2 rock capacity at start",    "inventory"),
+    ("Lucky Pick",      "+15% lockpick success",        "lockpick"),
+    ("Stone Skin",      "Extra life this run",          "life"),
+    ("Shadow Step",     "Quieter footsteps (-30% noise)", "stealth"),
+    ("Scavenger",       "Double scrap/chem pickups",    "scavenger"),
+    ("Adrenaline",      "Sprint costs 25% less stamina", "sprint_eff"),
+]
+
+# 8. Special Rooms
+ROOM_TYPES = ["normal", "library", "crypt", "shrine", "armory"]
+
+# 9. Sound Ring visualization
+WORLD_RING_LIFE = 1.5         # seconds for 3D ring to expand/fade
+WORLD_RING_MAX_RADIUS = 6.0   # max ring radius in world units
+
+# 10. Flashback Vision
+FLASHBACK_DURATION = 2.0      # seconds of flashback effect
+FLASHBACK_FOV_PULSE = 15.0    # FOV distortion amount
+
+# 11. Secret Passages
+SECRET_WALL_CHANCE = 0.08     # chance per eligible wall to be cracked
+
+# 12. Wall Torches
+TORCH_PLACEMENT_CHANCE = 0.12 # chance per wall tile to have torch
+TORCH_FLICKER_SPEED = 6.0     # torch flame flicker Hz
+TORCH_LIGHT_RANGE = 2.5       # tiles of light influence
+
+# 13. Weather System
+WEATHER_TYPES = ["drips", "embers", "mist", "dust_storm"]
+WEATHER_PARTICLE_COUNT = 25   # particles per weather system
+
+# 14. Enemy Abilities
+ENEMY_CHARGE_RANGE = 4.0      # tiles for charge initiation
+ENEMY_CHARGE_SPEED_MUL = 2.5  # speed during charge
+ENEMY_SCREAM_RANGE = 15       # tiles for scream alert radius
+ENEMY_SCREAM_CHANCE = 0.15    # chance per detection to scream
+
+# 15. Style Rank System
+STYLE_RANKS = [
+    ("S", 1500, 0.50, "Legendary!"),
+    ("A", 1000, 0.30, "Excellent!"),
+    ("B", 600,  0.15, "Good work!"),
+    ("C", 300,  0.05, "Average"),
+    ("D", 0,    0.0,  "Keep trying"),
+]
 
 # Screen frost in closet
 FROST_BUILDUP_SPEED = 0.4     # alpha per second while hidden
@@ -653,22 +771,27 @@ def _gen_door_creak_wav() -> str:
 
 
 def _gen_jumpscare_wav() -> str:
-    """Sudden loud dissonant sting for damage / jumpscare moments."""
-    sr = 22050; dur = 0.4; n = int(sr * dur)
+    """Ultra-high frequency FM screech (6kHz - 10kHz)."""
+    sr = 22050; dur = 0.55; n = int(sr * dur)
     data = []
     for i in range(n):
         t = i / sr
-        env = max(0, 1.0 - t / dur) ** 2
-        # Harsh dissonant cluster
-        sting = 0.0
-        for freq, amp in ((165, 0.25), (175, 0.22), (330, 0.15),
-                          (495, 0.10), (233, 0.12)):
-            sting += amp * math.sin(2 * math.pi * freq * t)
-        # Noise burst
-        noise = random.uniform(-1, 1) * 0.20 * max(0, 1.0 - t / 0.15)
-        v = env * (sting + noise)
-        data.append(int(max(-32767, min(32767, v * 20000))))
-    path = os.path.join(tempfile.gettempdir(), "sis3d_jumpscare.wav")
+        # High-tension envelope: instant attack, jagged decay
+        env = max(0, 1.0 - t / dur) ** 0.5
+        if t < 0.01:
+            env = t / 0.01  # Instant pop-in
+        # Carrier starts at 6000Hz and sweeps to 10000Hz
+        carrier = 6000 + (t * 4000)
+        # Modulator creates a 'grating' harmonic texture
+        mod = math.sin(2 * math.pi * 150 * t) * 1200
+        # Main Signal
+        sig = math.sin(2 * math.pi * carrier * t + mod)
+        # White noise static
+        noise = random.uniform(-1, 1) * 0.5 * max(0, 1.0 - t / 0.2)
+        # Distortion & gain — extreme digital clipping
+        v = max(-1.0, min(1.0, (sig + noise) * 8.0)) * env
+        data.append(int(v * 32760))
+    path = os.path.join(tempfile.gettempdir(), "sis3d_ultra_screech.wav")
     with wave.open(path, "w") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes(struct.pack(f"<{n}h", *data))
@@ -728,6 +851,110 @@ def _gen_echo_step_wav() -> str:
     return path
 
 
+def _gen_enemy_scream_wav() -> str:
+    """Piercing enemy scream/roar that alerts all nearby enemies."""
+    sr = 22050; dur = 0.8; n = int(sr * dur)
+    data = []
+    for i in range(n):
+        t = i / sr
+        env = 1.0
+        if t < 0.05:
+            env = t / 0.05
+        elif t > dur - 0.2:
+            env = (dur - t) / 0.2
+        env = max(0, env)
+        # Harsh screeching tones
+        scream = 0.0
+        for freq, amp in ((185, 0.30), (278, 0.20), (370, 0.15),
+                          (555, 0.08), (148, 0.12)):
+            scream += amp * math.sin(2 * math.pi * freq * t +
+                                     0.8 * math.sin(2 * math.pi * 7.0 * t))
+        # Noise burst
+        noise = random.uniform(-1, 1) * 0.18
+        # Vibrato
+        vib = math.sin(2 * math.pi * 12 * t) * 0.2
+        v = env * (scream * (1.0 + vib) + noise)
+        data.append(int(max(-32767, min(32767, v * 18000))))
+    path = os.path.join(tempfile.gettempdir(), "sis3d_scream.wav")
+    with wave.open(path, "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(struct.pack(f"<{n}h", *data))
+    return path
+
+
+def _gen_trap_trigger_wav() -> str:
+    """Metallic clank + spring sound for spike trap trigger."""
+    sr = 22050; dur = 0.35; n = int(sr * dur)
+    data = []
+    for i in range(n):
+        t = i / sr
+        env = max(0, 1.0 - t / dur) ** 1.5
+        # Metallic clank
+        clank = 0.35 * math.sin(2 * math.pi * 280 * t) * max(0, 1.0 - t / 0.08)
+        # Spring release
+        spring = 0.2 * math.sin(2 * math.pi * (500 + t * 800) * t)
+        # Scraping metal
+        scrape = random.uniform(-1, 1) * 0.12 * max(0, 1.0 - t / 0.15)
+        v = env * (clank + spring + scrape)
+        data.append(int(max(-32767, min(32767, v * 16000))))
+    path = os.path.join(tempfile.gettempdir(), "sis3d_trap.wav")
+    with wave.open(path, "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(struct.pack(f"<{n}h", *data))
+    return path
+
+
+def _gen_achievement_wav() -> str:
+    """Short celebratory chime for achievement unlock."""
+    sr = 22050; dur = 0.6; n = int(sr * dur)
+    data = []
+    for i in range(n):
+        t = i / sr
+        env = max(0, 1.0 - t / dur)
+        # Ascending major chord arpeggio
+        v = 0.0
+        for onset, freq, amp_m in [(0.0, 523, 0.25), (0.08, 659, 0.22),
+                                    (0.16, 784, 0.20), (0.24, 1047, 0.15)]:
+            dt_h = t - onset
+            if dt_h >= 0:
+                note_env = max(0, 1.0 - dt_h / 0.4) ** 1.5
+                v += note_env * amp_m * math.sin(2 * math.pi * freq * dt_h)
+        v *= env
+        data.append(int(max(-32767, min(32767, v * 18000))))
+    path = os.path.join(tempfile.gettempdir(), "sis3d_achieve.wav")
+    with wave.open(path, "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(struct.pack(f"<{n}h", *data))
+    return path
+
+
+def _gen_rank_reveal_wav() -> str:
+    """Dramatic reveal sound for style rank display."""
+    sr = 22050; dur = 0.5; n = int(sr * dur)
+    data = []
+    for i in range(n):
+        t = i / sr
+        env = 1.0
+        if t < 0.03:
+            env = t / 0.03
+        elif t > 0.3:
+            env = max(0, (dur - t) / 0.2)
+        # Power chord
+        v = 0.0
+        for freq, amp_m in [(220, 0.25), (330, 0.18), (440, 0.15), (550, 0.08)]:
+            v += amp_m * math.sin(2 * math.pi * freq * t)
+        # Impact thud
+        if t < 0.1:
+            v += 0.3 * math.sin(2 * math.pi * 60 * t) * (1.0 - t / 0.1)
+        v *= env
+        data.append(int(max(-32767, min(32767, v * 20000))))
+    path = os.path.join(tempfile.gettempdir(), "sis3d_rank.wav")
+    with wave.open(path, "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(struct.pack(f"<{n}h", *data))
+    return path
+
+
 # ── dataclasses ──────────────────────────────────────────────────────
 
 @dataclass
@@ -752,6 +979,13 @@ class Enemy:
     step_dist: float = 0.0     # for enemy footstep sounds
     indicator_node: Optional[NodePath] = None  # ? or ! floating above
     indicator_type: str = ""    # cached indicator mode for lifecycle
+    etype: str = "normal"          # archetype: normal/stalker/brute/phantom/lurker
+    # Ultimate upgrade: enemy abilities
+    charge_timer: float = 0.0       # cooldown for charge attack
+    scream_cd: float = 0.0          # cooldown for alert scream
+    is_charging: bool = False       # currently in charge lunge
+    charge_target: Optional[Tuple[float, float]] = None
+    is_boss: bool = False           # boss enemy flag
 
 
 @dataclass
@@ -828,6 +1062,7 @@ class Game(ShowBase):
         self._echo_cd = 0.0
 
         # input
+        self._admin_mode = False
         self.accept("escape", self.userExit)
         self.accept("enter", self._on_enter)
         self.accept("n", self._on_skip)
@@ -849,6 +1084,8 @@ class Game(ShowBase):
         self.accept("b", self._on_calibrate)
         self.accept("c", self._on_toggle_camera)
         self.accept("h", self._on_howto)
+        self.accept("a", self._toggle_admin)
+        self.accept("]", self._admin_skip_floor)
 
         # prefab meshes
         self._cube = make_unit_cube()
@@ -864,6 +1101,24 @@ class Game(ShowBase):
         self._lantern_mesh = make_lantern()
         self._question_mesh = make_question_mark()
         self._exclamation_mesh = make_exclamation()
+        # Ultimate upgrade meshes
+        self._spike_trap_mesh = make_spike_trap()
+        self._torch_mesh = make_torch()
+        self._rat_mesh = make_rat()
+        self._bat_mesh = make_bat()
+        # Quality polish meshes
+        self._scroll_mesh = make_scroll()
+        self._pillar_mesh = make_pillar()
+        self._cobweb_mesh = make_cobweb()
+        self._archway_mesh = make_archway()
+        self._debris_mesh = make_debris()
+        self._doorframe_mesh = make_doorframe()
+
+        # Ultimate upgrade SFX
+        self._sfx_scream = self._try_load_sfx(_gen_enemy_scream_wav(), 0.35)
+        self._sfx_trap = self._try_load_sfx(_gen_trap_trigger_wav(), 0.30)
+        self._sfx_achieve = self._try_load_sfx(_gen_achievement_wav(), 0.30)
+        self._sfx_rank = self._try_load_sfx(_gen_rank_reveal_wav(), 0.30)
 
         # world root
         self.world_root = self.render.attachNewNode("world")
@@ -881,6 +1136,10 @@ class Game(ShowBase):
         self._crack_alpha = 0.0               # current crack opacity
         self._stone_tint = 0.0                # 0 = normal, 1 = full stone gray
         self._prev_eyes_closed = False        # for detecting transitions
+
+        # ── Jumpscare state ──────────────────────────────────────────
+        self._jumpscare_timer = 0.0           # >0 while jumpscare is playing
+        self._jumpscare_node = None           # enemy mesh copy in front of camera
 
         # ── Damage flash overlay (full-screen red) ───────────────────
         cm_flash = CardMaker("damage_flash")
@@ -1106,9 +1365,7 @@ class Game(ShowBase):
         # 12. Lantern enemy reaction (tracked in dynamic effects)
         self._nearest_enemy_dist = 999.0
 
-        # 13. Enemy variety (stalker = fast, brute = slow)
-        # stored per-enemy in enemy.mode or separate dict
-        self._enemy_types: Dict[int, str] = {}  # id(enemy) -> "normal"/"stalker"/"brute"
+        # 13. Enemy variety — now uses enemy.etype field + ENEMY_ARCHETYPES dict
 
         # 14. Closet detection risk
         self._closet_detect_cd = 0.0
@@ -1129,6 +1386,85 @@ class Game(ShowBase):
         # 20. Death camera
         self._death_cam_timer = 0.0
         self._death_cam_active = False
+
+        # ── ULTIMATE UPGRADES STATE ──────────────────────────────────
+
+        # 1. Trap system
+        self._traps: List[dict] = []           # [{tile, node, armed, cooldown, spike_timer}]
+        self._trap_damage_cd = 0.0             # player damage cooldown
+
+        # 2. Boss enemy
+        self._boss_enemy: Optional[Enemy] = None
+        self._boss_scream_cd = 0.0
+
+        # 3. Ambient creatures
+        self._creatures: List[dict] = []       # [{node, type, wx, wy, wz, target, phase}]
+
+        # 4. Cinematic floor intro
+        self._intro_active = False
+        self._intro_timer = 0.0
+        self._intro_points: List[Tuple[float, float]] = []
+        self._intro_saved_pos: Optional[Tuple[float, float]] = None
+
+        # 5. Film grain
+        self._grain_timer = 0.0
+
+        # 6. Achievements
+        self._unlocked_achievements: Set[str] = self._load_achievements()
+        self._total_stuns = 0
+        self._total_lore_read = 0
+        self._floor_took_damage = False
+        self._ach_popup_timer = 0.0
+        self._ach_popup_queue: List[Tuple[str, str]] = []
+
+        # 7. Perks
+        self._active_perks: List[str] = []
+        self._perk_selection_active = False
+        self._perk_choices: List[Tuple[str, str, str]] = []
+        self._perk_speed_bonus = 0.0
+        self._perk_stamina_bonus = 0.0
+        self._perk_stun_bonus = 0.0
+        self._perk_vision_bonus = 0
+        self._perk_stealth_mul = 1.0
+
+        # 8. Special rooms
+        self._room_types: Dict[int, str] = {}  # room_index -> type
+
+        # 9. 3D Sound rings
+        self._world_sound_rings: List[List] = []  # [[node, life, max_life, x, y]]
+
+        # 10. Flashback vision
+        self._flashback_timer = 0.0
+        self._flashback_active = False
+
+        # 11. Secret passages
+        self._cracked_walls: Set[Tuple[int, int]] = set()
+        self._crack_wall_nodes: Dict[Tuple[int, int], NodePath] = {}
+
+        # 12. Wall torches
+        self._wall_torch_nodes: List[Tuple[NodePath, float, float]] = []  # (node, wx, wy)
+
+        # 13. Weather system
+        self._weather_type = ""
+        self._weather_particles: List[List] = []  # [[node, vx, vy, vz, life, max_life]]
+
+        # 14. Enemy abilities (state per-enemy in Enemy dataclass)
+
+        # 15. Style rank
+        self._rank_display_timer = 0.0
+        self._pending_rank: Optional[str] = None
+
+        # ── QUALITY POLISH STATE ─────────────────────────────────────
+        self._pillar_nodes: List[NodePath] = []
+        self._cobweb_nodes: List[NodePath] = []
+        self._debris_nodes_polish: List[NodePath] = []
+        self._archway_node: Optional[NodePath] = None
+        self._doorframe_nodes: List[NodePath] = []
+        self._lantern_lights: List[NodePath] = []   # PointLight NodePaths
+        self._ambient_light_np: Optional[NodePath] = None
+        self._floor_crack_nodes: List[NodePath] = []
+        self._ceil_stain_nodes: List[NodePath] = []
+        self._wall_brace_nodes: List[NodePath] = []
 
         # main loop
         self.taskMgr.add(self._update, "main_update")
@@ -1173,6 +1509,55 @@ class Game(ShowBase):
                     f.write(str(self._high_score))
             except Exception:
                 pass
+
+    def _load_achievements(self) -> Set[str]:
+        """Load persistent achievements from file."""
+        try:
+            path = os.path.join(os.path.dirname(__file__), ".sis3d_achievements")
+            if os.path.exists(path):
+                with open(path) as f:
+                    return set(f.read().strip().split(","))
+        except Exception:
+            pass
+        return set()
+
+    def _save_achievements(self) -> None:
+        """Persist unlocked achievements."""
+        try:
+            path = os.path.join(os.path.dirname(__file__), ".sis3d_achievements")
+            with open(path, "w") as f:
+                f.write(",".join(self._unlocked_achievements))
+        except Exception:
+            pass
+
+    def _unlock_achievement(self, key: str) -> None:
+        """Unlock an achievement if not already unlocked."""
+        if key in self._unlocked_achievements:
+            return
+        if key not in ACHIEVEMENTS:
+            return
+        self._unlocked_achievements.add(key)
+        self._save_achievements()
+        name, desc = ACHIEVEMENTS[key]
+        self._ach_popup_queue.append((name, desc))
+        if self._sfx_achieve:
+            self._sfx_achieve.play()
+
+    def _calculate_style_rank(self) -> Tuple[str, int, str]:
+        """Calculate floor performance rank. Returns (rank_letter, bonus_score, subtitle)."""
+        floor_time = time.time() - self._floor_start_time
+        # Base score from floor performance
+        perf_score = self.score // max(1, self.level)
+        time_factor = max(0.0, 1.0 - floor_time / 180.0)
+        stun_factor = min(1.0, self._floor_stuns * 0.15)
+        no_damage_bonus = 400 if not self._floor_took_damage else 0
+        total_perf = perf_score + int(time_factor * 500) + int(stun_factor * 200) + no_damage_bonus
+
+        for rank, threshold, bonus_pct, subtitle in STYLE_RANKS:
+            if total_perf >= threshold:
+                bonus = int(self.score * bonus_pct)
+                return rank, bonus, subtitle
+        return "D", 0, "Keep trying"
 
     @staticmethod
     def _tw(tx: int, ty: int) -> Tuple[float, float]:
@@ -1446,21 +1831,65 @@ class Game(ShowBase):
         hs = f"  |  High Score: {self._high_score}" if self._high_score > 0 else ""
         self.hud.show_title(self.diff_names[self.diff_idx],
                             self.mut_names[self.mut_idx],
-                            cam_status + hs)
+                            cam_status + hs,
+                            admin_mode=self._admin_mode)
+
+    def _toggle_admin(self) -> None:
+        """A key: toggle admin mode from title screen."""
+        if self.state == "title":
+            self._admin_mode = not self._admin_mode
+            self._show_title()
+
+    def _admin_skip_floor(self) -> None:
+        """] key: skip to next floor in admin mode."""
+        if not self._admin_mode:
+            return
+        if self.state != "playing":
+            return
+        # Award completion bonus
+        time_bonus = int(self.time_left * 3) + 100
+        self.score += time_bonus
+        floor_time = time.time() - self._floor_start_time
+        stats_msg = (f"Floor {self.level} Skipped (Admin)\n"
+                     f"Time: {floor_time:.1f}s  |  Bonus: +{time_bonus}")
+        if self.level >= self.total_floors:
+            self.state = "win"
+            self._save_high_score()
+            self.hud.show_overlay("YOU ESCAPED",
+                                  f"Final Score: {self.score}  |  High Score: {self._high_score}\n"
+                                  f"{stats_msg}\n\n"
+                                  "ENTER to return  |  R to restart")
+            return
+        self.level += 1
+        self.runes_held = 0
+        self.runes_placed = 0
+        self._floor_stuns = 0
+        self._floor_items_used = 0
+        self._floor_start_time = time.time()
+        self._enemy_footprints.clear()
+        self._sound_rings.clear()
+        self.notice, self.notice_timer = stats_msg, 2.5
+        self._show_perk_selection()
 
     def _on_key1(self) -> None:
+        if self._perk_selection_active:
+            self._select_perk(0); return
         if self.state == "title":
             self.diff_idx = 0; self._show_title()
         elif self.state in ("playing", "tutorial"):
             self.active_slot = 0
 
     def _on_key2(self) -> None:
+        if self._perk_selection_active:
+            self._select_perk(1); return
         if self.state == "title":
             self.diff_idx = 1; self._show_title()
         elif self.state in ("playing", "tutorial"):
             self.active_slot = 1
 
     def _on_key3(self) -> None:
+        if self._perk_selection_active:
+            self._select_perk(2); return
         if self.state == "title":
             self.diff_idx = 2; self._show_title()
         elif self.state in ("playing", "tutorial"):
@@ -1478,6 +1907,8 @@ class Game(ShowBase):
             self.hud.show_howto()
 
     def _on_enter(self) -> None:
+        if self._perk_selection_active:
+            self._skip_perk(); return
         if self.state == "howto":
             self.state = "title"
             self._show_title()
@@ -1670,12 +2101,114 @@ class Game(ShowBase):
         self._floor_items_used = 0
         self._enemy_footprints = []
         self._sound_rings = []
+        # Ultimate upgrade resets
+        self._active_perks = []
+        self._perk_selection_active = False
+        self._perk_speed_bonus = 0.0
+        self._perk_stamina_bonus = 0.0
+        self._perk_stun_bonus = 0.0
+        self._perk_vision_bonus = 0
+        self._perk_stealth_mul = 1.0
+        self._total_stuns = 0
+        self._total_lore_read = 0
+        self._floor_took_damage = False
+        self._boss_enemy = None
+        self._trap_damage_cd = 0.0
+        self._flashback_timer = 0.0
+        self._flashback_active = False
+        self._rank_display_timer = 0.0
+        self._pending_rank = None
+        self._intro_active = False
+        self._weather_type = random.choice(WEATHER_TYPES)
         self.notice, self.notice_timer = "Hold SPACE to close eyes and move", 3.0
         self.hunt_grace = 3.0
         self._build_level()
         self.hud.show_hud()
+        self.hud.set_admin_badge(self._admin_mode)
         self.hud.hide_overlay()
         self.hud.hide_tutorial()
+
+    # ── perk system ──────────────────────────────────────────────────
+
+    def _show_perk_selection(self) -> None:
+        """Show perk selection panel between floors."""
+        available = [p for p in PERK_POOL if p[2] not in self._active_perks]
+        if len(available) < 3:
+            self._continue_after_perk()
+            return
+        random.shuffle(available)
+        self._perk_choices = available[:3]
+        choices = [(p[0], p[1]) for p in self._perk_choices]
+        self._perk_selection_active = True
+        self.hud.show_perk_selection(choices)
+
+    def _select_perk(self, index: int) -> None:
+        """Player chose a perk."""
+        if not self._perk_selection_active or index >= len(self._perk_choices):
+            return
+        name, desc, key = self._perk_choices[index]
+        self._active_perks.append(key)
+        self._apply_perk(key)
+        self.notice, self.notice_timer = f"Perk: {name}", 2.5
+        self.hud.highlight_perk(index)
+        # Check achievement
+        if len(self._active_perks) >= 3:
+            self._unlock_achievement("perk_master")
+        self._perk_selection_active = False
+        self.hud.hide_perk_selection()
+        self._continue_after_perk()
+
+    def _skip_perk(self) -> None:
+        """Skip perk selection."""
+        self._perk_selection_active = False
+        self.hud.hide_perk_selection()
+        self._continue_after_perk()
+
+    def _continue_after_perk(self) -> None:
+        """Continue to next floor after perk selection."""
+        self._build_level()
+        # Start cinematic intro
+        self._start_floor_intro()
+
+    def _apply_perk(self, key: str) -> None:
+        """Apply perk effect."""
+        if key == "speed":
+            self._perk_speed_bonus += 0.15
+        elif key == "stamina":
+            self._perk_stamina_bonus += 0.40
+        elif key == "stun_dur":
+            self._perk_stun_bonus += 0.50
+        elif key == "vision":
+            self._perk_vision_bonus += 3
+        elif key == "inventory":
+            self.rocks += 2
+        elif key == "lockpick":
+            pass  # handled in lockpick logic
+        elif key == "life":
+            self.lives += 1
+        elif key == "stealth":
+            self._perk_stealth_mul *= 0.70
+        elif key == "scavenger":
+            pass  # handled in pickup logic
+        elif key == "sprint_eff":
+            pass  # handled in sprint logic
+
+    # ── cinematic floor intro ────────────────────────────────────────
+
+    def _start_floor_intro(self) -> None:
+        """Start cinematic camera sweep of the new floor."""
+        if self.state != "playing":
+            return
+        # Pick 3-4 interesting points to sweep through
+        points = []
+        for t in list(self.runes_world)[:2]:
+            points.append(self._tw(*t))
+        points.append(self._tw(*self.exit_tile))
+        if points:
+            self._intro_active = True
+            self._intro_timer = 0.0
+            self._intro_points = points
+            self._intro_saved_pos = (self.px, self.py)
 
     # ── level generation ─────────────────────────────────────────────
 
@@ -1811,6 +2344,51 @@ class Game(ShowBase):
         self.explored = set()
         self.time_left = max(70.0, float(cfg["time_base"]) * float(mut["time_mul"]) - self.level * 10)
 
+        # ── Ultimate Upgrade: Level Generation ───────────────────────
+
+        # 8. Special room types — tag rooms
+        self._room_types.clear()
+        room_type_options = ["library", "crypt", "shrine", "armory"]
+        for ri, (rx, ry, rw, rh) in enumerate(rooms):
+            if random.random() < 0.35 and ri > 0:  # ~35% chance, not first room
+                self._room_types[ri] = random.choice(room_type_options)
+
+        # 1. Trap System — place pressure plate traps
+        self._traps.clear()
+        trap_candidates = [t for t in self.walkable
+                           if t not in self.runes_world and t not in self.closets
+                           and t != self.start_tile and t not in self.pedestals
+                           and t not in self.decor_types and t != self.exit_tile
+                           and t not in self.medkits and t not in self.rocks_world]
+        random.shuffle(trap_candidates)
+        n_traps = min(3 + self.level, len(trap_candidates), 8)
+        for t in trap_candidates[:n_traps]:
+            self._traps.append({
+                "tile": t, "node": None, "armed": True,
+                "cooldown": 0.0, "spike_timer": 0.0,
+            })
+
+        # 11. Secret Passages — cracked walls
+        self._cracked_walls.clear()
+        self._crack_wall_nodes.clear()
+        for wy_s in range(2, WORLD_H - 2):
+            for wx_s in range(2, WORLD_W - 2):
+                if (wx_s, wy_s) not in self.walls:
+                    continue
+                if (wx_s, wy_s) in self.locked_doors:
+                    continue
+                # Must have walkable on both sides (horizontal or vertical)
+                h_pass = ((wx_s - 1, wy_s) in self.walkable and
+                          (wx_s + 1, wy_s) in self.walkable)
+                v_pass = ((wx_s, wy_s - 1) in self.walkable and
+                          (wx_s, wy_s + 1) in self.walkable)
+                if (h_pass or v_pass) and random.random() < SECRET_WALL_CHANCE:
+                    self._cracked_walls.add((wx_s, wy_s))
+
+        # 13. Weather — set per-floor weather
+        self._weather_type = random.choice(WEATHER_TYPES)
+        self._floor_took_damage = False
+
         self._render_world()
 
     # ── world rendering ──────────────────────────────────────────────
@@ -1867,10 +2445,70 @@ class Game(ShowBase):
         self._breadcrumb_timer = 0.0
         self._frost_alpha = 0.0
         self._damage_flash = 0.0
-        self._enemy_types.clear()
+        # Reset jumpscare state on world clear
+        self._jumpscare_timer = 0.0
+        if self._jumpscare_node:
+            self._jumpscare_node.removeNode()
+            self._jumpscare_node = None
         for popup in self._score_popups:
             popup[0].removeNode()
         self._score_popups.clear()
+        # Clean up ultimate upgrade nodes
+        for trap in self._traps:
+            if trap.get("node") and not trap["node"].isEmpty():
+                trap["node"].removeNode()
+        self._traps.clear()
+        for cr in self._creatures:
+            if cr.get("node") and not cr["node"].isEmpty():
+                cr["node"].removeNode()
+        self._creatures.clear()
+        for wr in self._world_sound_rings:
+            if wr[0] and not wr[0].isEmpty():
+                wr[0].removeNode()
+        self._world_sound_rings.clear()
+        for cwn in self._crack_wall_nodes.values():
+            cwn.removeNode()
+        self._crack_wall_nodes.clear()
+        self._cracked_walls.clear()
+        self._wall_torch_nodes.clear()
+        for wp in self._weather_particles:
+            if wp[0] and not wp[0].isEmpty():
+                wp[0].removeNode()
+        self._weather_particles.clear()
+        self._boss_enemy = None
+        # Clean up quality polish nodes
+        for pn in self._pillar_nodes:
+            pn.removeNode()
+        self._pillar_nodes.clear()
+        for cw in self._cobweb_nodes:
+            cw.removeNode()
+        self._cobweb_nodes.clear()
+        for dn in self._debris_nodes_polish:
+            dn.removeNode()
+        self._debris_nodes_polish.clear()
+        if self._archway_node and not self._archway_node.isEmpty():
+            self._archway_node.removeNode()
+        self._archway_node = None
+        for df in self._doorframe_nodes:
+            df.removeNode()
+        self._doorframe_nodes.clear()
+        for ll in self._lantern_lights:
+            self.render.clearLight(ll)
+            ll.removeNode()
+        self._lantern_lights.clear()
+        if self._ambient_light_np:
+            self.render.clearLight(self._ambient_light_np)
+            self._ambient_light_np.removeNode()
+            self._ambient_light_np = None
+        for fc in self._floor_crack_nodes:
+            fc.removeNode()
+        self._floor_crack_nodes.clear()
+        for cs in self._ceil_stain_nodes:
+            cs.removeNode()
+        self._ceil_stain_nodes.clear()
+        for wb in self._wall_brace_nodes:
+            wb.removeNode()
+        self._wall_brace_nodes.clear()
 
     def _box(self, x: float, y: float, z: float,
              sx: float, sy: float, sz: float,
@@ -1934,12 +2572,16 @@ class Game(ShowBase):
         self.world_nodes.extend([floor_parent, ceil_parent, wall_parent])
 
         cm.setFrame(-HT, HT, -HT, HT)
+        rng_floor = random.Random(self.level * 7919)
         for ty in range(WORLD_H):
             for tx in range(WORLD_W):
                 if (tx, ty) not in self.walkable:
                     continue
                 wx, wy = tx * T, ty * T
                 fr = FLOOR_RGB_A if (tx + ty) % 2 == 0 else FLOOR_RGB_B
+                # Quality: subtle per-tile shade variation
+                fv = rng_floor.uniform(-0.015, 0.015)
+                fr = (fr[0] + fv, fr[1] + fv, fr[2] + fv)
                 f = floor_parent.attachNewNode(cm.generate())
                 f.setPos(wx, wy, FLOOR_Z)
                 f.setP(-90)
@@ -1948,8 +2590,40 @@ class Game(ShowBase):
                 c.setPos(wx, wy, CEILING_Z)
                 c.setP(-90)
                 c.setColor(*CEIL_RGB, 1)
+                # Quality: ceiling water stain patches (~10% of tiles)
+                if rng_floor.random() < 0.10:
+                    stain = self._cube.copyTo(self.world_root)
+                    ssz = rng_floor.uniform(0.15, 0.45)
+                    stain.setPos(wx + rng_floor.uniform(-0.3, 0.3),
+                                 wy + rng_floor.uniform(-0.3, 0.3),
+                                 CEILING_Z - 0.01)
+                    stain.setScale(ssz, ssz * rng_floor.uniform(0.6, 1.4), 0.005)
+                    stain.setColor(0.18, 0.16, 0.14, 0.6)
+                    stain.setTransparency(1)
+                    stain.setTwoSided(True)
+                    stain.setTextureOff(1)
+                    stain.setLightOff(1)
+                    self._ceil_stain_nodes.append(stain)
+                    self.world_nodes.append(stain)
+                # Quality: floor crack details (~8% of tiles)
+                if rng_floor.random() < 0.08:
+                    crack = self._cube.copyTo(self.world_root)
+                    cr_len = rng_floor.uniform(0.2, 0.6)
+                    crack.setPos(wx + rng_floor.uniform(-0.3, 0.3),
+                                 wy + rng_floor.uniform(-0.3, 0.3),
+                                 FLOOR_Z + 0.005)
+                    crack.setScale(cr_len, 0.012, 0.003)
+                    crack.setH(rng_floor.uniform(0, 180))
+                    crack.setColor(0.08, 0.06, 0.04, 0.55)
+                    crack.setTransparency(1)
+                    crack.setTwoSided(True)
+                    crack.setTextureOff(1)
+                    crack.setLightOff(1)
+                    self._floor_crack_nodes.append(crack)
+                    self.world_nodes.append(crack)
 
         cm.setFrame(-HT, HT, 0, WH)
+        rng_wall = random.Random(self.level * 3571)
         for ty in range(WORLD_H):
             for tx in range(WORLD_W):
                 if (tx, ty) not in self.walkable:
@@ -1960,7 +2634,10 @@ class Game(ShowBase):
                         w = wall_parent.attachNewNode(cm.generate())
                         w.setPos(wx + dtx * HT, wy + dty * HT, 0)
                         w.setH(heading)
-                        w.setColor(*WALL_RGB, 1)
+                        # Quality: per-wall shade variation
+                        wv = rng_wall.uniform(-0.018, 0.018)
+                        w.setColor(WALL_RGB[0] + wv, WALL_RGB[1] + wv,
+                                   WALL_RGB[2] + wv, 1)
 
         # wainscoting
         cm.setFrame(-HT, HT, 0, WH * 0.4)
@@ -2061,18 +2738,35 @@ class Game(ShowBase):
                              (0.35, 0.28, 0.18), random.choice([0, 90, 180, 270]))
             self._closet_nodes.append(cn)
 
-        # locked doors (lock texture on BOTH sides)
+        # locked doors (lock texture on BOTH sides, orientation-aware)
         for t in self.locked_doors:
+            tx, ty = t
             wx, wy = self._tw(*t)
-            self._box(wx, wy, WH * 0.5, 0.15, T * 0.48, WH, DOOR_RGB)
-            # lock plate + keyhole on front side
-            self._box(wx, wy - T * 0.25, WH * 0.42, 0.065, 0.025, 0.10, LOCK_RGB)
-            self._box(wx, wy - T * 0.26, WH * 0.40, 0.015, 0.025, 0.028,
-                      (0.10, 0.08, 0.06))
-            # lock plate + keyhole on back side
-            self._box(wx, wy + T * 0.25, WH * 0.42, 0.065, 0.025, 0.10, LOCK_RGB)
-            self._box(wx, wy + T * 0.26, WH * 0.40, 0.015, 0.025, 0.028,
-                      (0.10, 0.08, 0.06))
+            # Determine door orientation: check which adjacent tiles are walkable
+            horiz = ((tx - 1, ty) in self.walkable or
+                     (tx + 1, ty) in self.walkable)
+            if horiz:
+                # East-west passage: door thin in X, wide in Y
+                self._box(wx, wy, WH * 0.5, 0.15, T * 0.48, WH, DOOR_RGB)
+                # lock plate + keyhole on front side (negative X face)
+                self._box(wx - 0.08, wy, WH * 0.42, 0.02, 0.065, 0.10, LOCK_RGB)
+                self._box(wx - 0.085, wy, WH * 0.40, 0.02, 0.015, 0.028,
+                          (0.10, 0.08, 0.06))
+                # lock plate + keyhole on back side (positive X face)
+                self._box(wx + 0.08, wy, WH * 0.42, 0.02, 0.065, 0.10, LOCK_RGB)
+                self._box(wx + 0.085, wy, WH * 0.40, 0.02, 0.015, 0.028,
+                          (0.10, 0.08, 0.06))
+            else:
+                # North-south passage: door thin in Y, wide in X
+                self._box(wx, wy, WH * 0.5, T * 0.48, 0.15, WH, DOOR_RGB)
+                # lock plate + keyhole on front side (negative Y face)
+                self._box(wx, wy - 0.08, WH * 0.42, 0.065, 0.02, 0.10, LOCK_RGB)
+                self._box(wx, wy - 0.085, WH * 0.40, 0.015, 0.02, 0.028,
+                          (0.10, 0.08, 0.06))
+                # lock plate + keyhole on back side (positive Y face)
+                self._box(wx, wy + 0.08, WH * 0.42, 0.065, 0.02, 0.10, LOCK_RGB)
+                self._box(wx, wy + 0.085, WH * 0.40, 0.015, 0.02, 0.028,
+                          (0.10, 0.08, 0.06))
 
         # decor
         for t, kind in self.decor_types.items():
@@ -2176,11 +2870,11 @@ class Game(ShowBase):
                               wx=wx, wy=wy, heading=heading,
                               bob_phase=random.uniform(0, 6.28))
                 self.enemies.append(enemy)
-                # Feature 1: Eye glow cubes attached to enemy
+                # Feature 1: Eye glow cubes attached to enemy (+ larger halo)
                 for ex_off in (-0.065, 0.065):
                     glow = self._cube.copyTo(node)
-                    glow.setPos(ex_off, -0.155, 1.53)
-                    glow.setScale(0.014, 0.008, 0.014)
+                    glow.setPos(ex_off, -0.175, 1.98)
+                    glow.setScale(0.016, 0.010, 0.016)
                     glow.setColor(1.0, 0.75, 0.15, 0.8)
                     glow.setTransparency(1)
                     glow.setTwoSided(True)
@@ -2188,33 +2882,214 @@ class Game(ShowBase):
                     glow.setLightOff(1)
                     glow.setBin("fixed", 30)
                     self._eye_glow_nodes.append((glow, enemy))
-                # Feature 13: Enemy variety
-                if idx == 0 and n_enemies >= 3:
-                    self._enemy_types[id(enemy)] = "stalker"
-                elif idx == n_enemies - 1 and n_enemies >= 3:
-                    self._enemy_types[id(enemy)] = "brute"
-                else:
-                    self._enemy_types[id(enemy)] = "normal"
+                    # Quality: larger glow halo behind each eye
+                    halo = self._cube.copyTo(node)
+                    halo.setPos(ex_off, -0.18, 1.98)
+                    halo.setScale(0.045, 0.010, 0.045)
+                    halo.setColor(1.0, 0.55, 0.08, 0.20)
+                    halo.setTransparency(1)
+                    halo.setTwoSided(True)
+                    halo.setTextureOff(1)
+                    halo.setLightOff(1)
+                    halo.setBin("fixed", 29)
+                    self._eye_glow_nodes.append((halo, enemy))
+                # Feature 13: Enemy variety (archetype system)
+                etype = random.choice(list(ENEMY_ARCHETYPES.keys()))
+                stats = ENEMY_ARCHETYPES[etype]
+                enemy.etype = etype
+                node.setScale(stats["scale"])
+                node.setColorScale(*stats["color_tint"], 1.0)
 
             # Feature 9: Dynamic difficulty
             self._dynamic_speed_bonus = self.level * DYNAMIC_DIFF_SPEED_PER_LEVEL
 
-        # Feature 10: Lore notes scattered in level
+        # Feature 10: Lore notes scattered in level (1-2 per level, not 3)
         lore_candidates = [t for t in self.walkable
                            if t not in self.runes_world and t not in self.closets
                            and t != self.start_tile and t not in self.decor_types
                            and t not in self.pedestals
                            and t != self.exit_tile]
         random.shuffle(lore_candidates)
-        n_lore = min(3, len(LORE_NOTES), len(lore_candidates))
+        n_lore = min(random.choice([1, 2]), len(LORE_NOTES), len(lore_candidates))
         chosen_lore = random.sample(LORE_NOTES, n_lore) if n_lore > 0 else []
         for i, tile in enumerate(lore_candidates[:n_lore]):
             wx, wy = self._tw(*tile)
-            # Paper note on floor
-            note = self._box(wx, wy, 0.02, 0.12, 0.08, 0.005, (0.85, 0.80, 0.65))
-            note.setTransparency(1)
+            # Quality: scroll model replaces flat paper box
+            note = self._place_colored_mesh(self._scroll_mesh, wx, wy, 0.02, 2.0,
+                                            random.uniform(0, 360))
             self._lore_tiles[tile] = chosen_lore[i]
             self._lore_nodes[tile] = note
+
+        # ── QUALITY POLISH: pillars at wall corners ──────────────────
+        pillar_set: Set[Tuple[int, int]] = set()
+        for ty in range(1, WORLD_H - 1):
+            for tx in range(1, WORLD_W - 1):
+                if (tx, ty) not in self.walkable:
+                    continue
+                # Count adjacent wall faces at this tile's corners
+                wall_dirs = sum(1 for dtx, dty, _ in
+                                [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
+                                if self._blocked(tx + dtx, ty + dty))
+                # Corner pillar: tile has 2+ adjacent walls at a corner
+                if wall_dirs >= 2:
+                    for cx, cy in [(1, 1), (1, -1), (-1, 1), (-1, -1)]:
+                        wx_p = tx + cx
+                        wy_p = ty + cy
+                        if (wx_p, wy_p) in self.walls and (wx_p, wy_p) not in pillar_set:
+                            # Check both adjacent cells are also walls for a real corner
+                            if (self._blocked(tx + cx, ty) and
+                                    self._blocked(tx, ty + cy)):
+                                pillar_set.add((wx_p, wy_p))
+        rng_pil = random.Random(self.level * 4231)
+        pil_list = list(pillar_set)
+        rng_pil.shuffle(pil_list)
+        for pt in pil_list[:min(len(pil_list), 20)]:  # cap for performance
+            pwx, pwy = pt[0] * T, pt[1] * T
+            pn = self._pillar_mesh.copyTo(self.world_root)
+            pn.setPos(pwx, pwy, 0)
+            pn.setTwoSided(True)
+            pn.setTextureOff(1)
+            pn.setLightOff(1)
+            self._pillar_nodes.append(pn)
+            self.world_nodes.append(pn)
+
+        # ── QUALITY POLISH: cobwebs in some ceiling corners ──────────
+        rng_web = random.Random(self.level * 6133)
+        web_count = 0
+        for ty in range(1, WORLD_H - 1):
+            for tx in range(1, WORLD_W - 1):
+                if (tx, ty) not in self.walkable:
+                    continue
+                if web_count >= 12:
+                    break
+                # Check for corner: 2 adjacent walls at right angle
+                for cx, cy, h_rot in [(1, 1, 180), (-1, 1, 270),
+                                       (1, -1, 90), (-1, -1, 0)]:
+                    if (self._blocked(tx + cx, ty) and
+                            self._blocked(tx, ty + cy) and
+                            rng_web.random() < 0.18):
+                        cwx, cwy = tx * T + cx * HT, ty * T + cy * HT
+                        web = self._cobweb_mesh.copyTo(self.world_root)
+                        web.setPos(cwx, cwy, CEILING_Z)
+                        web.setH(h_rot)
+                        web.setTwoSided(True)
+                        web.setTextureOff(1)
+                        web.setLightOff(1)
+                        web.setTransparency(1)
+                        self._cobweb_nodes.append(web)
+                        self.world_nodes.append(web)
+                        web_count += 1
+
+        # ── QUALITY POLISH: floor debris/rubble in some tiles ────────
+        rng_deb = random.Random(self.level * 2311)
+        debris_tiles = list(self.walkable - self.runes_world -
+                            set(self.pedestals.keys()) - self.closets -
+                            {self.start_tile, self.exit_tile})
+        rng_deb.shuffle(debris_tiles)
+        for dt in debris_tiles[:min(len(debris_tiles), 15)]:
+            if rng_deb.random() < 0.12:
+                dwx, dwy = self._tw(*dt)
+                deb = self._debris_mesh.copyTo(self.world_root)
+                deb.setPos(dwx + rng_deb.uniform(-0.3, 0.3),
+                           dwy + rng_deb.uniform(-0.3, 0.3), 0)
+                deb.setH(rng_deb.uniform(0, 360))
+                deb.setScale(rng_deb.uniform(1.5, 3.0))
+                deb.setTwoSided(True)
+                deb.setTextureOff(1)
+                deb.setLightOff(1)
+                self._debris_nodes_polish.append(deb)
+                self.world_nodes.append(deb)
+
+        # ── QUALITY POLISH: archway portal at exit ───────────────────
+        ex_tx, ex_ty = self.exit_tile
+        ex_wx, ex_wy = self._tw(*self.exit_tile)
+        # Determine archway orientation from adjacent walkable
+        arch_heading = 0.0
+        if (ex_tx + 1, ex_ty) in self.walkable or (ex_tx - 1, ex_ty) in self.walkable:
+            arch_heading = 90.0  # EW passage
+        an = self._archway_mesh.copyTo(self.world_root)
+        an.setPos(ex_wx, ex_wy, 0)
+        an.setH(arch_heading)
+        an.setTwoSided(True)
+        an.setTextureOff(1)
+        an.setLightOff(1)
+        self._archway_node = an
+        self.world_nodes.append(an)
+
+        # ── QUALITY POLISH: doorframes around locked doors ───────────
+        for t in self.locked_doors:
+            dtx, dty = t
+            dwx, dwy = self._tw(*t)
+            horiz = ((dtx - 1, dty) in self.walkable or
+                     (dtx + 1, dty) in self.walkable)
+            df_heading = 0.0 if horiz else 90.0
+            df = self._doorframe_mesh.copyTo(self.world_root)
+            df.setPos(dwx, dwy, 0)
+            df.setH(df_heading)
+            df.setTwoSided(True)
+            df.setTextureOff(1)
+            df.setLightOff(1)
+            self._doorframe_nodes.append(df)
+            self.world_nodes.append(df)
+
+        # ── QUALITY POLISH: wall support braces ──────────────────────
+        rng_brace = random.Random(self.level * 8821)
+        brace_count = 0
+        for ty in range(WORLD_H):
+            for tx in range(WORLD_W):
+                if (tx, ty) not in self.walkable or brace_count >= 10:
+                    continue
+                bwx, bwy = tx * T, ty * T
+                for dtx, dty, heading in [(1, 0, 90), (-1, 0, -90),
+                                          (0, 1, 180), (0, -1, 0)]:
+                    if (self._blocked(tx + dtx, ty + dty) and
+                            rng_brace.random() < 0.03 and brace_count < 10):
+                        # Diagonal support brace
+                        bx = bwx + dtx * (HT - 0.05)
+                        by = bwy + dty * (HT - 0.05)
+                        brace = self._box(bx, by, WH * 0.5, 0.04, 0.04,
+                                          WH * 0.35, (0.16, 0.12, 0.08))
+                        self._wall_brace_nodes.append(brace)
+                        brace_count += 1
+
+        # ── QUALITY POLISH: rune floor glow stains ───────────────────
+        for t in self.runes_world:
+            rwx, rwy = self._tw(*t)
+            stain = self._cube.copyTo(self.world_root)
+            stain.setPos(rwx, rwy, FLOOR_Z + 0.003)
+            stain.setScale(0.6, 0.6, 0.002)
+            stain.setColor(0.50, 0.25, 0.80, 0.18)
+            stain.setTransparency(1)
+            stain.setTwoSided(True)
+            stain.setTextureOff(1)
+            stain.setLightOff(1)
+            self.world_nodes.append(stain)
+
+        # ── QUALITY POLISH: ambient lighting system ──────────────────
+        # Dim ambient light for overall tone
+        alight = AmbientLight("ambient")
+        alight.setColor((0.08, 0.07, 0.06, 1))
+        self._ambient_light_np = self.render.attachNewNode(alight)
+        self.render.setLight(self._ambient_light_np)
+
+        # PointLights at lantern positions (warm glow, limited range)
+        lantern_tiles = [(x, y) for (x, y) in self.walkable
+                         if x % 3 == 1 and y % 3 == 1]
+        rng_lantern = random.Random(self.level * 5501)
+        rng_lantern.shuffle(lantern_tiles)
+        light_count = 0
+        for lt in lantern_tiles[:len(lantern_tiles) // 2]:
+            if light_count >= 8:  # cap for performance
+                break
+            lx, ly = self._tw(*lt)
+            plight = PointLight(f"lantern_light_{light_count}")
+            plight.setColor((0.85, 0.60, 0.20, 1))
+            plight.setAttenuation((1, 0, 0.08))
+            plight_np = self.render.attachNewNode(plight)
+            plight_np.setPos(lx, ly, CEILING_Z - 0.15)
+            self.render.setLight(plight_np)
+            self._lantern_lights.append(plight_np)
+            light_count += 1
 
         # spawn dust particles
         self._spawn_dust()
@@ -2263,7 +3138,7 @@ class Game(ShowBase):
             self._dust_nodes.append((node, phase, speed, z))
 
     def _spawn_fog_wisps(self) -> None:
-        """Spawn large translucent fog wisps that drift slowly."""
+        """Spawn multi-layered elongated fog wisps that drift slowly."""
         for fw in self._fog_wisps:
             fw[0].removeNode()
         self._fog_wisps.clear()
@@ -2274,18 +3149,28 @@ class Game(ShowBase):
             x = wx + random.uniform(-0.5, 0.5)
             y = wy + random.uniform(-0.5, 0.5)
             z = random.uniform(0.8, 2.2)
-            node = self._cube.copyTo(self.world_root)
-            node.setPos(x, y, z)
-            sc = random.uniform(0.12, 0.28)
-            node.setScale(sc, sc * 0.6, sc * 0.3)
-            node.setColor(0.20, 0.22, 0.25, 0.08)
-            node.setTransparency(1)
-            node.setTwoSided(True)
-            node.setTextureOff(1)
-            node.setLightOff(1)
-            self.world_nodes.append(node)
+            # Quality: multi-part wisp (parent with 2-3 elongated children)
+            parent = self.world_root.attachNewNode("wisp_grp")
+            parent.setPos(x, y, z)
+            parent.setTransparency(1)
+            parent.setTwoSided(True)
+            parent.setTextureOff(1)
+            parent.setLightOff(1)
+            n_layers = random.randint(2, 3)
+            for li in range(n_layers):
+                part = self._cube.copyTo(parent)
+                sc_x = random.uniform(0.15, 0.40)
+                sc_y = sc_x * random.uniform(0.3, 0.7)
+                sc_z = sc_x * random.uniform(0.15, 0.30)
+                part.setPos(random.uniform(-0.08, 0.08),
+                            random.uniform(-0.05, 0.05),
+                            li * 0.03)
+                part.setScale(sc_x, sc_y, sc_z)
+                part.setColor(0.20, 0.22, 0.25, 0.06)
+                part.setH(random.uniform(0, 360))
+            self.world_nodes.append(parent)
             drift_angle = random.uniform(0, 6.28)
-            self._fog_wisps.append((node, x, y, z, drift_angle))
+            self._fog_wisps.append((parent, x, y, z, drift_angle))
 
     def _spawn_transition_burst(self) -> None:
         """Spawn stone dust burst at player's position for eye state change."""
@@ -2611,14 +3496,9 @@ class Game(ShowBase):
         any_hunting = False
 
         for e in self.enemies:
-            # Feature 13: Enemy variety speed modifiers
-            etype = self._enemy_types.get(id(e), "normal")
-            if etype == "stalker":
-                e_spd = spd * 1.45   # fast but lower detection
-            elif etype == "brute":
-                e_spd = spd * 0.6    # slow but wider detection
-            else:
-                e_spd = spd
+            # Feature 13: Enemy variety speed modifiers (archetype system)
+            arch = ENEMY_ARCHETYPES.get(e.etype, ENEMY_ARCHETYPES["normal"])
+            e_spd = spd * arch["speed_mul"]
             e.hearing_cd = max(0, e.hearing_cd - dt)
             e.bob_phase += dt * 3.5
 
@@ -2626,14 +3506,14 @@ class Game(ShowBase):
             if e.stunned_timer > 0:
                 e.stunned_timer = max(0, e.stunned_timer - dt)
                 e.suspicion = max(0, e.suspicion - dt * 0.6)
-                frac = e.stunned_timer / max(0.01, e.stun_max)
-                r = 0.3 + (0.85 - 0.3) * (1 - frac)
-                g = 0.4 + (0.22 - 0.4) * (1 - frac)
-                b = 0.9 + (0.18 - 0.9) * (1 - frac)
-                e.node.setColor(r, g, b, 1)
+                # Tint whole node blue-ish during stun (preserves sub-mesh colors)
+                e.node.setColorScale(0.5, 0.6, 1.0, 1.0)
                 self._update_indicator(e)
+                self._animate_enemy(e, dt, stunned=True)
                 continue
-            e.node.setColor(0.85, 0.22, 0.18, 1)
+            # Restore archetype color tint when stun ends
+            arch_tint = ENEMY_ARCHETYPES.get(e.etype, ENEMY_ARCHETYPES["normal"])
+            e.node.setColorScale(*arch_tint["color_tint"], 1.0)
 
             # Vision: check if enemy can see player (requires front-facing + LOS)
             can_see = self._enemy_can_see_player(e, pt)
@@ -2730,6 +3610,7 @@ class Game(ShowBase):
             e.node.setPos(e.wx, e.wy, bob)
             e.node.setH(e.heading)  # face movement direction
 
+            self._animate_enemy(e, dt, stunned=False)
             self._update_indicator(e)
 
         # Update danger level (drives vignette + heartbeat)
@@ -2749,6 +3630,88 @@ class Game(ShowBase):
                 self._sfx_growl.play()
                 self._growl_cd = random.uniform(2.5, 5.0)
         self._growl_cd = max(0, self._growl_cd - dt)
+
+    def _animate_enemy(self, e: Enemy, dt: float, stunned: bool = False) -> None:
+        """Animate enemy sub-meshes using bob_phase for organic movement.
+        Uses child NodePaths by name for body sway, arm swing, cloth flutter,
+        jaw movement, and eye glow pulsing."""
+        phase = e.bob_phase
+        moving = e.mode in ("hunt", "investigate") or e.next_tile is not None
+        speed_factor = 1.5 if e.mode == "hunt" else 1.0
+
+        for child in e.node.getChildren():
+            name = child.getName()
+
+            if "body" in name or "enemy_body" in name:
+                # Body sway: gentle torso twist while moving
+                if moving and not stunned:
+                    sway = math.sin(phase * 2.0) * 1.8 * speed_factor
+                    lean = math.sin(phase * 1.3) * 0.6
+                    child.setR(sway)
+                    child.setP(lean)
+                else:
+                    # Idle breathing sway
+                    sway = math.sin(phase * 0.5) * 0.4
+                    child.setR(sway)
+                    child.setP(0)
+
+            elif "cloth" in name or "enemy_cloth" in name:
+                # Cloth flutter: rapid swaying strips
+                flutter = math.sin(phase * 4.5 + 1.2) * 4.0
+                flutter2 = math.cos(phase * 3.8) * 2.5
+                child.setR(flutter)
+                child.setP(flutter2)
+
+            elif "claw" in name or "enemy_claw" in name:
+                # Claw/arm swing: alternating opposite to body
+                if moving and not stunned:
+                    swing = math.sin(phase * 2.0 + 3.14) * 3.5 * speed_factor
+                    child.setP(swing)
+                else:
+                    child.setP(math.sin(phase * 0.7) * 0.8)
+
+            elif "eye" in name or "enemy_eye" in name:
+                # Eye glow pulse: throb brighter when hunting
+                if stunned:
+                    continue
+                base_r, base_g, base_b = 1.0, 0.75, 0.15
+                if e.mode == "hunt":
+                    pulse = 0.5 + 0.5 * math.sin(phase * 6.0)
+                    child.setColor(1.0, 0.3 + pulse * 0.45,
+                                   0.05 + pulse * 0.1, 1.0)
+                elif e.suspicion > 0.4:
+                    pulse = 0.5 + 0.5 * math.sin(phase * 3.5)
+                    child.setColor(1.0, 0.55 + pulse * 0.2,
+                                   0.1 + pulse * 0.05, 1.0)
+                else:
+                    glow = 0.85 + 0.15 * math.sin(phase * 1.5)
+                    child.setColor(base_r * glow, base_g * glow,
+                                   base_b * glow, 1.0)
+
+            elif "teeth" in name or "enemy_teeth" in name:
+                # Jaw movement: slight open/close while hunting
+                if e.mode == "hunt" and not stunned:
+                    jaw = abs(math.sin(phase * 3.0)) * 1.8
+                    child.setP(-jaw)
+                elif moving and not stunned:
+                    jaw = abs(math.sin(phase * 1.5)) * 0.6
+                    child.setP(-jaw)
+                else:
+                    child.setP(0)
+
+            elif "horn" in name or "enemy_horn" in name:
+                # Horns follow head motion subtly
+                if moving and not stunned:
+                    tilt = math.sin(phase * 1.8) * 0.8
+                    child.setR(tilt)
+                else:
+                    child.setR(0)
+
+            elif "scar" in name or "enemy_scar" in name:
+                # Scar detail: subtle pulse color when hunting
+                if e.mode == "hunt" and not stunned:
+                    pulse = 0.7 + 0.3 * math.sin(phase * 4.0)
+                    child.setColor(0.55 * pulse + 0.3, 0.10, 0.08, 1.0)
 
     def _update_indicator(self, e: Enemy) -> None:
         """Show/update floating ? or ! above enemy based on mode.
@@ -2786,7 +3749,7 @@ class Game(ShowBase):
 
         # Always update position
         if e.indicator_node:
-            e.indicator_node.setPos(e.wx, e.wy, 1.8)
+            e.indicator_node.setPos(e.wx, e.wy, 2.5)
 
     # ── thrown items ─────────────────────────────────────────────────
 
@@ -3120,21 +4083,36 @@ class Game(ShowBase):
     def _check_enemy_hits(self) -> None:
         if self.hidden:
             return
+        if self._jumpscare_timer > 0:
+            return
         for e in self.enemies:
             if e.stunned_timer > 0:
                 continue
             if math.hypot(e.wx - self.px, e.wy - self.py) < 0.9:
-                self._lose_life()
+                self._trigger_jumpscare(e)
                 return
+
+    # ── Jumpscare visual ─────────────────────────────────────────
+    def _trigger_jumpscare(self, enemy) -> None:
+        """Enemy fills the screen for 1.5s before losing a life."""
+        self._jumpscare_timer = 1.5
+        self._trigger_shake(0.35, 0.65)
+        self._damage_flash = 0.65
+        if self._sfx_jumpscare:
+            self._sfx_jumpscare.play()
+        # Copy enemy mesh right in front of the camera
+        js = enemy.node.copyTo(self.camera)
+        js.setPos(0, 0.7, -0.55)
+        js.setH(180)
+        js.setDepthTest(False)
+        js.setBin("fixed", 60)
+        self._jumpscare_node = js
 
     def _lose_life(self) -> None:
         self.lives -= 1
         self._trigger_shake(0.15, 0.5)
         # Feature 4: Damage flash
         self._damage_flash = DAMAGE_FLASH_DURATION
-        # Jumpscare sting on damage
-        if self._sfx_jumpscare:
-            self._sfx_jumpscare.play()
         if self.lives <= 0:
             self.state = "gameover"
             # Feature 17: Save high score
@@ -3186,7 +4164,7 @@ class Game(ShowBase):
         self._enemy_footprints.clear()
         self._sound_rings.clear()
         self.notice, self.notice_timer = stats_msg, 3.5
-        self._build_level()
+        self._show_perk_selection()
 
     # ── tutorial goal check ──────────────────────────────────────────
 
@@ -3667,6 +4645,24 @@ class Game(ShowBase):
             return task.cont
 
         if self.state in ("gameover", "win", "paused"):
+            return task.cont
+
+        # ── Jumpscare sequence (freezes world) ───────────────────────
+        if self._jumpscare_timer > 0:
+            self._jumpscare_timer -= dt
+            if self._jumpscare_node:
+                elapsed = 1.5 - self._jumpscare_timer
+                sc = 1.0 + elapsed * 3.5
+                self._jumpscare_node.setScale(sc)
+                # Jitter position for extra creep
+                jx = random.uniform(-0.03, 0.03) * elapsed
+                jz = random.uniform(-0.03, 0.03) * elapsed
+                self._jumpscare_node.setPos(jx, 0.7, -0.55 + jz)
+            if self._jumpscare_timer <= 0:
+                if self._jumpscare_node:
+                    self._jumpscare_node.removeNode()
+                    self._jumpscare_node = None
+                self._lose_life()
             return task.cont
 
         # tutorial + playing

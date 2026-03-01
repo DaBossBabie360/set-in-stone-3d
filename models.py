@@ -292,23 +292,42 @@ def make_closet() -> NodePath:
 
 def make_bottle() -> NodePath:
     quads: List[Tuple[Quad, Vec3]] = []
-    # Body (tapered)
-    quads.extend(_cone_quads(8, 0.14, 0.06, 0.055))
+    # Base (flat bottom)
+    quads.extend(_cylinder_quads(10, 0.008, 0.058, z_base=-0.008))
+    # Body (tapered with wider base)
+    quads.extend(_cone_quads(10, 0.06, 0.062, 0.060))
+    quads.extend(_cone_quads(10, 0.08, 0.060, 0.055, z_base=0.06))
+    # Shoulder taper
+    quads.extend(_cone_quads(10, 0.03, 0.055, 0.032, z_base=0.14))
     # Neck (narrower)
-    quads.extend(_cone_quads(8, 0.04, 0.03, 0.022, z_base=0.14))
-    # Lip
-    quads.extend(_cylinder_quads(8, 0.015, 0.028, z_base=0.18))
+    quads.extend(_cone_quads(10, 0.04, 0.030, 0.024, z_base=0.17))
+    # Lip / rim
+    quads.extend(_cylinder_quads(10, 0.012, 0.030, z_base=0.21))
+    quads.extend(_cylinder_quads(10, 0.005, 0.026, z_base=0.222))
+    # Label band (slightly raised)
+    quads.extend(_cylinder_quads(10, 0.035, 0.063, z_base=0.06))
     return _build_geom(quads, "bottle")
 
 
 def make_noisemaker() -> NodePath:
     quads: List[Tuple[Quad, Vec3]] = []
-    # Main body
-    quads.extend(_cylinder_quads(8, 0.1, 0.05))
+    # Main body (tin can shape)
+    quads.extend(_cylinder_quads(10, 0.1, 0.05))
     # Top cap ring
-    quads.extend(_cylinder_quads(8, 0.015, 0.06, z_base=0.1))
+    quads.extend(_cylinder_quads(10, 0.015, 0.06, z_base=0.1))
     # Bottom ring
-    quads.extend(_cylinder_quads(8, 0.012, 0.055, z_base=-0.012))
+    quads.extend(_cylinder_quads(10, 0.012, 0.055, z_base=-0.012))
+    # Interior handle / striker rod
+    quads.extend(_box_quads(-0.005, 0.005, -0.005, 0.005, 0.02, 0.09))
+    # Side rivets (decorative bumps)
+    for i in range(4):
+        a = 2 * math.pi * i / 4
+        rx = math.cos(a) * 0.052
+        ry = math.sin(a) * 0.052
+        quads.extend(_box_quads(rx - 0.008, rx + 0.008, ry - 0.008, ry + 0.008,
+                                0.04, 0.06))
+    # Top lid detail
+    quads.extend(_box_quads(-0.03, 0.03, -0.03, 0.03, 0.112, 0.118))
     return _build_geom(quads, "noisemaker")
 
 
@@ -330,9 +349,9 @@ def make_enemy_model() -> NodePath:
     cloth_q: List[Tuple[Quad, Vec3]] = []    # tattered cloth
     scar_q: List[Tuple[Quad, Vec3]] = []     # crimson scars / details
 
-    # Dimensions — towering imposing figure, broad shoulders
-    bw, bd, bh = 0.34, 0.20, 1.45
-    base_z = 0.38
+    # Dimensions — towering imposing figure, broad shoulders, even taller
+    bw, bd, bh = 0.38, 0.22, 1.85
+    base_z = 0.40
 
     # === TORSO ===
     body_q.extend(_box_quads(-bw, bw, -bd, bd, base_z, base_z + bh))
@@ -496,6 +515,61 @@ def make_enemy_model() -> NodePath:
     # === CHEST SCAR ===
     scar_q.extend(_box_quads(-0.008, 0.008, -bd - 0.005, -bd - 0.001,
                              base_z + 0.25, base_z + 0.65))
+
+    # === HUNCHED BACK / SPINE RIDGE ===
+    for sp_i in range(7):
+        sz = base_z + 0.10 + sp_i * 0.22
+        sp_size = 0.035 - sp_i * 0.003
+        bone_q.extend(_box_quads(-sp_size, sp_size, bd, bd + 0.035,
+                                 sz - 0.02, sz + 0.025))
+    # Dorsal plates (bony protrusions along upper back)
+    for dp_i in range(4):
+        dz = base_z + bh * 0.55 + dp_i * 0.12
+        plate_h = 0.04 - dp_i * 0.008
+        horn_q.extend(_box_quads(-0.015, 0.015, bd + 0.01, bd + 0.04,
+                                 dz, dz + plate_h))
+
+    # === EXTRA SHOULDER ARMOR / BONE PLATES ===
+    for sign in (-1, 1):
+        sx = sign * (bw + 0.01)
+        # Layered shoulder plates
+        bone_q.extend(_box_quads(sx - 0.05 if sign < 0 else sx,
+                                 sx if sign < 0 else sx + 0.05,
+                                 -bd * 0.8, bd * 0.8,
+                                 base_z + bh * 0.82, base_z + bh * 0.90))
+        # Extra outer spike
+        horn_q.extend(_box_quads(sx + sign * 0.04 - 0.008, sx + sign * 0.04 + 0.008,
+                                 -0.008, 0.008,
+                                 base_z + bh * 0.90, base_z + bh * 0.90 + 0.10))
+
+    # === VESTIGIAL TAIL / TENDRIL ===
+    tail_w = 0.025
+    for ti in range(5):
+        tz = base_z - 0.05 - ti * 0.06
+        tw = tail_w - ti * 0.004
+        t_off = ti * 0.015
+        body_q.extend(_box_quads(-tw, tw, bd + t_off, bd + t_off + 0.03,
+                                 tz - 0.03, tz))
+
+    # === ADDITIONAL TATTERED CLOTH STRIPS ===
+    for strip_x in (-0.22, -0.10, 0.0, 0.10, 0.22):
+        sw = 0.020
+        hang_z = base_z - 0.12
+        cloth_q.extend(_box_quads(strip_x - sw, strip_x + sw,
+                                  bd - 0.003, bd,
+                                  hang_z, base_z + 0.02))
+
+    # === WRIST WRAPPINGS ===
+    arm_w = 0.065
+    for sign in (-1, 1):
+        ax = sign * (bw + arm_w + 0.015)
+        bone_q.extend(_box_quads(ax - arm_w * 0.55, ax + arm_w * 0.55,
+                                 -0.045, 0.045,
+                                 0.10, 0.16))
+
+    # === BELLY WOUND / CAVITY ===
+    scar_q.extend(_box_quads(-0.06, 0.06, -bd + 0.01, -bd + 0.04,
+                             base_z + 0.35, base_z + 0.55))
 
     # Build parent with colored sub-meshes
     parent = NodePath("enemy_root")
@@ -793,22 +867,33 @@ def make_exclamation() -> NodePath:
 def make_key_model() -> NodePath:
     quads: List[Tuple[Quad, Vec3]] = []
     sw, sd, sh = 0.12, 0.015, 0.025
+    # Main shaft
     quads.extend(_box_quads(-0.02, sw, -sd, sd, 0, sh))
+    # Decorative groove along shaft
+    quads.extend(_box_quads(0.01, sw - 0.01, -sd - 0.003, sd + 0.003,
+                            sh * 0.3, sh * 0.7))
+    # 3 teeth (ward cuts)
     for tx in (sw - 0.01, sw - 0.035, sw - 0.06):
-        quads.extend(_box_quads(tx, tx + 0.015, -sd, sd, -0.03, 0))
-    ring_r = 0.04
-    seg = 8
+        quads.extend(_box_quads(tx, tx + 0.018, -sd, sd, -0.035, 0))
+    # Extra small tooth
+    quads.extend(_box_quads(sw - 0.075, sw - 0.06, -sd, sd, -0.02, 0))
+    # Ring / bow (ornate with inner cutout approximation)
+    ring_r = 0.045
+    seg = 10
     for i in range(seg):
         a0 = 2 * math.pi * i / seg
         a1 = 2 * math.pi * ((i + 1) % seg) / seg
         ox = -0.02 - ring_r
         c0x, c0y = ox + math.cos(a0) * ring_r, math.sin(a0) * ring_r
         c1x, c1y = ox + math.cos(a1) * ring_r, math.sin(a1) * ring_r
-        ir = ring_r * 0.55
+        ir = ring_r * 0.50
         i0x, i0y = ox + math.cos(a0) * ir, math.sin(a0) * ir
         i1x, i1y = ox + math.cos(a1) * ir, math.sin(a1) * ir
         quads.append((((i0x, i0y, sh * 0.5), (c0x, c0y, sh * 0.5),
                        (c1x, c1y, sh * 0.5), (i1x, i1y, sh * 0.5)), (0, 0, 1)))
+    # Decorative dot at top of bow
+    quads.extend(_box_quads(-0.02 - ring_r - 0.01, -0.02 - ring_r + 0.01,
+                            -0.01, 0.01, sh * 0.3, sh * 0.7))
     return _build_geom(quads, "key")
 
 
@@ -893,3 +978,432 @@ def make_crack_overlay() -> NodePath:
         quads.append((q, (0, -1, 0)))
 
     return _build_geom(quads, "cracks")
+
+# ── Ultimate Upgrade Models ──────────────────────────────────────────
+
+def make_spike_trap() -> NodePath:
+    """Pressure plate with retractable spike trap."""
+    parent = NodePath("spike_trap")
+
+    # Base plate (pressure plate) — dark iron
+    plate_q = _box_quads(-0.38, 0.38, -0.38, 0.38, 0.0, 0.04)
+    plate = _build_geom(plate_q, "plate")
+    plate.reparentTo(parent)
+    plate.setColor(0.25, 0.22, 0.20, 1)
+
+    # Plate edge bevel
+    for ox, oy in [(-0.38, 0), (0.38, 0), (0, -0.38), (0, 0.38)]:
+        edge = _build_geom(_box_quads(
+            ox - 0.02, ox + 0.02, oy - 0.38, oy + 0.38, 0.01, 0.05
+        ) if abs(ox) > 0.01 else _box_quads(
+            ox - 0.38, ox + 0.38, oy - 0.02, oy + 0.02, 0.01, 0.05
+        ), "edge")
+        edge.reparentTo(parent)
+        edge.setColor(0.18, 0.16, 0.14, 1)
+
+    # Spike slots (4 spikes in a grid pattern)
+    for sx, sy in [(-0.15, -0.15), (0.15, -0.15), (-0.15, 0.15), (0.15, 0.15)]:
+        slot = _build_geom(_box_quads(sx - 0.025, sx + 0.025,
+                                       sy - 0.025, sy + 0.025,
+                                       0.04, 0.06), "slot")
+        slot.reparentTo(parent)
+        slot.setColor(0.10, 0.08, 0.06, 1)
+
+        # Spike (starts retracted, animated in game)
+        spike_q = []
+        spike_q.extend(_box_quads(sx - 0.018, sx + 0.018,
+                                   sy - 0.018, sy + 0.018,
+                                   0.06, 0.35))
+        # Spike tip (tapered)
+        spike_q.extend(_box_quads(sx - 0.010, sx + 0.010,
+                                   sy - 0.010, sy + 0.010,
+                                   0.35, 0.48))
+        spike_q.extend(_box_quads(sx - 0.004, sx + 0.004,
+                                   sy - 0.004, sy + 0.004,
+                                   0.48, 0.55))
+        spike = _build_geom(spike_q, "spike")
+        spike.reparentTo(parent)
+        spike.setColor(0.55, 0.52, 0.48, 1)
+
+    return parent
+
+
+def make_torch() -> NodePath:
+    """Wall-mounted torch with bracket and flame."""
+    parent = NodePath("torch")
+
+    # Wall bracket (L-shaped mount)
+    bracket_q = []
+    # Vertical mount plate
+    bracket_q.extend(_box_quads(-0.025, 0.025, -0.02, 0.0, -0.08, 0.12))
+    # Horizontal arm
+    bracket_q.extend(_box_quads(-0.018, 0.018, 0.0, 0.15, -0.01, 0.02))
+    bracket = _build_geom(bracket_q, "bracket")
+    bracket.reparentTo(parent)
+    bracket.setColor(0.22, 0.18, 0.12, 1)
+
+    # Torch handle (cylinder-like from boxes)
+    handle_q = []
+    handle_q.extend(_box_quads(-0.022, 0.022, 0.10, 0.16, -0.022, 0.30))
+    # Wrapped section
+    for wz in [0.04, 0.10, 0.16, 0.22]:
+        handle_q.extend(_box_quads(-0.028, 0.028, 0.09, 0.17, wz, wz + 0.025))
+    handle = _build_geom(handle_q, "handle")
+    handle.reparentTo(parent)
+    handle.setColor(0.30, 0.20, 0.10, 1)
+
+    # Flame (layered glowing boxes)
+    flame_q = []
+    # Inner flame core (bright)
+    flame_q.extend(_box_quads(-0.025, 0.025, 0.105, 0.155, 0.30, 0.42))
+    flame = _build_geom(flame_q, "flame_core")
+    flame.reparentTo(parent)
+    flame.setColor(1.0, 0.85, 0.25, 1)
+
+    # Outer flame glow
+    glow_q = _box_quads(-0.04, 0.04, 0.09, 0.17, 0.28, 0.48)
+    glow = _build_geom(glow_q, "flame_glow")
+    glow.reparentTo(parent)
+    glow.setColor(1.0, 0.55, 0.12, 0.5)
+    glow.setTransparency(1)
+
+    # Top flame tip
+    tip_q = _box_quads(-0.015, 0.015, 0.11, 0.15, 0.42, 0.54)
+    tip = _build_geom(tip_q, "flame_tip")
+    tip.reparentTo(parent)
+    tip.setColor(1.0, 0.35, 0.05, 0.6)
+    tip.setTransparency(1)
+
+    return parent
+
+
+def make_rat() -> NodePath:
+    """Tiny rat model for ambient creatures."""
+    parent = NodePath("rat")
+
+    # Body (elongated oval-ish)
+    body_q = _box_quads(-0.035, 0.035, -0.06, 0.06, 0.01, 0.04)
+    body = _build_geom(body_q, "body")
+    body.reparentTo(parent)
+    body.setColor(0.25, 0.20, 0.16, 1)
+
+    # Head
+    head_q = _box_quads(-0.022, 0.022, 0.06, 0.09, 0.015, 0.042)
+    head = _build_geom(head_q, "head")
+    head.reparentTo(parent)
+    head.setColor(0.28, 0.22, 0.18, 1)
+
+    # Snout
+    snout_q = _box_quads(-0.012, 0.012, 0.09, 0.105, 0.018, 0.032)
+    snout = _build_geom(snout_q, "snout")
+    snout.reparentTo(parent)
+    snout.setColor(0.35, 0.28, 0.24, 1)
+
+    # Ears
+    for ex in [-0.02, 0.02]:
+        ear_q = _box_quads(ex - 0.008, ex + 0.008, 0.065, 0.075, 0.042, 0.058)
+        ear = _build_geom(ear_q, "ear")
+        ear.reparentTo(parent)
+        ear.setColor(0.38, 0.28, 0.24, 1)
+
+    # Tail (segmented)
+    for i in range(4):
+        seg_y = -0.06 - i * 0.035
+        thickness = 0.006 - i * 0.001
+        tail_q = _box_quads(-thickness, thickness, seg_y - 0.035, seg_y,
+                             0.015, 0.020 + i * 0.002)
+        tail = _build_geom(tail_q, "tail")
+        tail.reparentTo(parent)
+        tail.setColor(0.35, 0.28, 0.22, 1)
+
+    # Legs (tiny)
+    for lx, ly in [(-0.03, -0.03), (0.03, -0.03), (-0.03, 0.03), (0.03, 0.03)]:
+        leg_q = _box_quads(lx - 0.006, lx + 0.006, ly - 0.006, ly + 0.006, 0, 0.012)
+        leg = _build_geom(leg_q, "leg")
+        leg.reparentTo(parent)
+        leg.setColor(0.22, 0.18, 0.14, 1)
+
+    # Eyes (tiny bright spots)
+    for ex in [-0.015, 0.015]:
+        eye_q = _box_quads(ex - 0.004, ex + 0.004, 0.085, 0.092, 0.032, 0.038)
+        eye = _build_geom(eye_q, "eye")
+        eye.reparentTo(parent)
+        eye.setColor(0.15, 0.10, 0.08, 1)
+
+    return parent
+
+
+def make_bat() -> NodePath:
+    """Small bat model for ambient flying creatures."""
+    parent = NodePath("bat")
+
+    # Body (small, dark)
+    body_q = _box_quads(-0.018, 0.018, -0.025, 0.025, -0.012, 0.012)
+    body = _build_geom(body_q, "body")
+    body.reparentTo(parent)
+    body.setColor(0.12, 0.10, 0.08, 1)
+
+    # Head
+    head_q = _box_quads(-0.014, 0.014, 0.025, 0.042, -0.008, 0.010)
+    head = _build_geom(head_q, "head")
+    head.reparentTo(parent)
+    head.setColor(0.15, 0.12, 0.10, 1)
+
+    # Ears (pointed)
+    for ex in [-0.008, 0.008]:
+        ear_q = _box_quads(ex - 0.004, ex + 0.004, 0.032, 0.038, 0.010, 0.025)
+        ear = _build_geom(ear_q, "ear")
+        ear.reparentTo(parent)
+        ear.setColor(0.12, 0.10, 0.08, 1)
+
+    # Wings (wide, thin, attached at body sides)
+    for side in [-1, 1]:
+        # Inner wing segment
+        w1_q = _box_quads(side * 0.018, side * 0.10,
+                           -0.02, 0.02, -0.003, 0.003)
+        w1 = _build_geom(w1_q, "wing_inner")
+        w1.reparentTo(parent)
+        w1.setColor(0.10, 0.08, 0.06, 0.8)
+        w1.setTransparency(1)
+
+        # Outer wing segment
+        w2_q = _box_quads(side * 0.10, side * 0.16,
+                           -0.015, 0.01, -0.002, 0.002)
+        w2 = _build_geom(w2_q, "wing_outer")
+        w2.reparentTo(parent)
+        w2.setColor(0.10, 0.08, 0.06, 0.6)
+        w2.setTransparency(1)
+
+        # Wing membrane ribs
+        for rib_off in [0.04, 0.07, 0.12]:
+            rib_q = _box_quads(side * rib_off - 0.002, side * rib_off + 0.002,
+                                -0.018, 0.015, -0.002, 0.002)
+            rib = _build_geom(rib_q, "rib")
+            rib.reparentTo(parent)
+            rib.setColor(0.15, 0.12, 0.10, 1)
+
+    # Eyes (tiny red glints)
+    for ex in [-0.008, 0.008]:
+        eye_q = _box_quads(ex - 0.003, ex + 0.003, 0.040, 0.045, 0.002, 0.008)
+        eye = _build_geom(eye_q, "eye")
+        eye.reparentTo(parent)
+        eye.setColor(0.80, 0.15, 0.08, 1)
+
+    return parent
+
+
+# ── quality polish models ────────────────────────────────────────────
+
+def make_scroll() -> NodePath:
+    """Decorative parchment scroll for lore notes — rolled ends + flat body."""
+    parent = NodePath("scroll")
+
+    # Flat parchment body
+    body_q = _box_quads(-0.10, 0.10, -0.06, 0.06, 0.0, 0.004)
+    body = _build_geom(body_q, "body")
+    body.reparentTo(parent)
+    body.setColor(0.82, 0.76, 0.58, 1)
+
+    # Rolled top end (cylinder)
+    roll_top = _cylinder_quads(8, 0.22, 0.012, z_base=0.002, cy=0.06)
+    rt = _build_geom(roll_top, "roll_top")
+    rt.reparentTo(parent)
+    rt.setPos(-0.11, 0, 0)
+    rt.setR(90)
+    rt.setColor(0.75, 0.68, 0.50, 1)
+
+    # Rolled bottom end (cylinder)
+    roll_bot = _cylinder_quads(8, 0.22, 0.012, z_base=0.002, cy=-0.06)
+    rb = _build_geom(roll_bot, "roll_bot")
+    rb.reparentTo(parent)
+    rb.setPos(-0.11, 0, 0)
+    rb.setR(90)
+    rb.setColor(0.75, 0.68, 0.50, 1)
+
+    # Ink marks (3 thin dark lines representing text)
+    for i, y_off in enumerate([-0.025, 0.0, 0.025]):
+        w = 0.06 - i * 0.01
+        mark_q = _box_quads(-w, w, y_off - 0.003, y_off + 0.003,
+                             0.005, 0.006)
+        mk = _build_geom(mark_q, f"ink{i}")
+        mk.reparentTo(parent)
+        mk.setColor(0.25, 0.18, 0.10, 0.7)
+
+    # Wax seal (small red circle)
+    seal = _cylinder_quads(6, 0.005, 0.015, z_base=0.004, cx=0.06, cy=-0.03)
+    s = _build_geom(seal, "seal")
+    s.reparentTo(parent)
+    s.setColor(0.72, 0.12, 0.08, 1)
+
+    return parent
+
+
+def make_pillar() -> NodePath:
+    """Stone column pillar for wall intersections — base + fluted shaft + capital."""
+    parent = NodePath("pillar")
+
+    # Square base plinth
+    base_q = _box_quads(-0.12, 0.12, -0.12, 0.12, 0.0, 0.15)
+    base = _build_geom(base_q, "base")
+    base.reparentTo(parent)
+    base.setColor(0.25, 0.21, 0.17, 1)
+
+    # Main shaft (cylinder with grooves implied by low segment count)
+    shaft = _cylinder_quads(8, 2.7, 0.08, z_base=0.15)
+    sh = _build_geom(shaft, "shaft")
+    sh.reparentTo(parent)
+    sh.setColor(0.32, 0.27, 0.22, 1)
+
+    # Capital block (wider top piece)
+    cap_q = _box_quads(-0.11, 0.11, -0.11, 0.11, 2.85, 3.05)
+    cap = _build_geom(cap_q, "capital")
+    cap.reparentTo(parent)
+    cap.setColor(0.28, 0.24, 0.19, 1)
+
+    # Capital transition bevel
+    bevel_q = _box_quads(-0.095, 0.095, -0.095, 0.095, 2.80, 2.85)
+    bv = _build_geom(bevel_q, "bevel")
+    bv.reparentTo(parent)
+    bv.setColor(0.30, 0.26, 0.21, 1)
+
+    return parent
+
+
+def make_cobweb() -> NodePath:
+    """Corner cobweb — triangular web fan with radial threads."""
+    parent = NodePath("cobweb")
+
+    # Main triangular web (2 thin triangular planes)
+    quads: list = []
+    # Fan-like web from corner (0,0,WH) outward
+    n_strands = 5
+    web_size = 0.45
+    for i in range(n_strands):
+        a0 = (math.pi / 2) * i / n_strands
+        a1 = (math.pi / 2) * (i + 1) / n_strands
+        x0 = math.cos(a0) * web_size
+        z0 = -math.sin(a0) * web_size
+        x1 = math.cos(a1) * web_size
+        z1 = -math.sin(a1) * web_size
+        # Thread strand (thin quad from origin to edge)
+        t = 0.004
+        quads.append((
+            ((0, -t, 0), (x0, -t, z0), (x0, t, z0), (0, t, 0)),
+            (0, 0, 1),
+        ))
+        # Cross-strand connecting consecutive radials
+        quads.append((
+            ((x0, -t, z0), (x1, -t, z1), (x1, t, z1), (x0, t, z0)),
+            (0, 0, 1),
+        ))
+
+    web = _build_geom(quads, "web")
+    web.reparentTo(parent)
+    web.setColor(0.65, 0.62, 0.58, 0.25)
+    web.setTransparency(1)
+
+    return parent
+
+
+def make_archway() -> NodePath:
+    """Exit archway portal — two pillars + curved arch top."""
+    parent = NodePath("archway")
+
+    # Left pillar
+    lp_q = _box_quads(-0.50, -0.35, -0.08, 0.08, 0.0, 2.8)
+    lp = _build_geom(lp_q, "left_pil")
+    lp.reparentTo(parent)
+    lp.setColor(0.35, 0.28, 0.18, 1)
+
+    # Right pillar
+    rp_q = _box_quads(0.35, 0.50, -0.08, 0.08, 0.0, 2.8)
+    rp = _build_geom(rp_q, "right_pil")
+    rp.reparentTo(parent)
+    rp.setColor(0.35, 0.28, 0.18, 1)
+
+    # Arch top (series of boxes forming a curved arch)
+    n_seg = 8
+    for i in range(n_seg + 1):
+        angle = math.pi * i / n_seg
+        x = math.cos(angle) * 0.42
+        z = 2.8 + math.sin(angle) * 0.35
+        q = _box_quads(x - 0.06, x + 0.06, -0.08, 0.08, z - 0.05, z + 0.05)
+        seg = _build_geom(q, f"arch_{i}")
+        seg.reparentTo(parent)
+        seg.setColor(0.38, 0.30, 0.20, 1)
+
+    # Keystone (center top, slightly larger)
+    ks_q = _box_quads(-0.07, 0.07, -0.09, 0.09, 3.10, 3.22)
+    ks = _build_geom(ks_q, "keystone")
+    ks.reparentTo(parent)
+    ks.setColor(0.45, 0.35, 0.22, 1)
+
+    # Inner rune glyph on keystone
+    gl_q = _box_quads(-0.03, 0.03, -0.095, -0.09, 3.12, 3.18)
+    gl = _build_geom(gl_q, "glyph")
+    gl.reparentTo(parent)
+    gl.setColor(0.60, 0.35, 0.85, 0.8)
+
+    # Base trim on both pillars
+    for x0, x1 in [(-0.53, -0.32), (0.32, 0.53)]:
+        bt_q = _box_quads(x0, x1, -0.10, 0.10, 0.0, 0.08)
+        bt = _build_geom(bt_q, "base_trim")
+        bt.reparentTo(parent)
+        bt.setColor(0.25, 0.20, 0.14, 1)
+
+    return parent
+
+
+def make_debris() -> NodePath:
+    """Small floor rubble — a few irregular stone chunks."""
+    parent = NodePath("debris")
+
+    chunks = [
+        (-0.06, -0.03, 0.04, 0.025),
+        (0.03, 0.04, 0.035, 0.02),
+        (-0.02, 0.06, 0.03, 0.018),
+        (0.07, -0.05, 0.028, 0.015),
+    ]
+    for i, (cx, cy, sz, h) in enumerate(chunks):
+        q = _box_quads(cx - sz, cx + sz, cy - sz * 0.8, cy + sz * 0.8,
+                       0.0, h)
+        chunk = _build_geom(q, f"chunk{i}")
+        chunk.reparentTo(parent)
+        shade = 0.22 + random.uniform(-0.04, 0.04)
+        chunk.setColor(shade, shade * 0.9, shade * 0.8, 1)
+
+    return parent
+
+
+def make_doorframe() -> NodePath:
+    """Door frame surround — two thick jambs + lintel header."""
+    parent = NodePath("doorframe")
+    HT = 1.0  # half tile (will be scaled by caller)
+    WH = 3.2  # wall height
+
+    # Left jamb
+    lj_q = _box_quads(-HT - 0.06, -HT + 0.06, -0.10, 0.10, 0.0, WH)
+    lj = _build_geom(lj_q, "left_jamb")
+    lj.reparentTo(parent)
+    lj.setColor(0.22, 0.15, 0.08, 1)
+
+    # Right jamb
+    rj_q = _box_quads(HT - 0.06, HT + 0.06, -0.10, 0.10, 0.0, WH)
+    rj = _build_geom(rj_q, "right_jamb")
+    rj.reparentTo(parent)
+    rj.setColor(0.22, 0.15, 0.08, 1)
+
+    # Lintel (top crossbar)
+    lt_q = _box_quads(-HT - 0.06, HT + 0.06, -0.10, 0.10,
+                      WH - 0.12, WH + 0.02)
+    lt = _build_geom(lt_q, "lintel")
+    lt.reparentTo(parent)
+    lt.setColor(0.24, 0.17, 0.09, 1)
+
+    # Threshold (floor strip)
+    th_q = _box_quads(-HT, HT, -0.12, 0.12, 0.0, 0.03)
+    th = _build_geom(th_q, "threshold")
+    th.reparentTo(parent)
+    th.setColor(0.18, 0.13, 0.07, 1)
+
+    return parent
