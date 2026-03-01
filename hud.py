@@ -1151,9 +1151,6 @@ class HUD:
             else:
                 dot["frameColor"] = (0.1, 0.08, 0.06, 0.0)
 
-
-        self._cal_label.setText(text)
-
     def set_danger_alpha(self, alpha: float) -> None:
         """Set red vignette border opacity (0=off, 1=full danger)."""
         a = max(0.0, min(0.6, alpha * 0.6))

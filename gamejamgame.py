@@ -1416,6 +1416,7 @@ class Game(ShowBase):
         self._floor_took_damage = False
         self._ach_popup_timer = 0.0
         self._ach_popup_queue: List[Tuple[str, str]] = []
+        self._style_rank_timer = 0.0
 
         # 7. Perks
         self._active_perks: List[str] = []
@@ -4110,6 +4111,7 @@ class Game(ShowBase):
 
     def _lose_life(self) -> None:
         self.lives -= 1
+        self._floor_took_damage = True
         self._trigger_shake(0.15, 0.5)
         # Feature 4: Damage flash
         self._damage_flash = DAMAGE_FLASH_DURATION
@@ -4139,12 +4141,20 @@ class Game(ShowBase):
         # Floor completion bonus
         time_bonus = int(self.time_left * 7) + 280
         self.score += time_bonus
+        # Style rank
+        rank, rank_bonus, rank_subtitle = self._calculate_style_rank()
+        self.score += rank_bonus
+        rank_bonus_str = f"+{rank_bonus}" if rank_bonus > 0 else ""
         # Floor stats
         floor_time = time.time() - self._floor_start_time
-        stats_msg = (f"Floor {self.level} Complete!\n"
+        stats_msg = (f"Floor {self.level} Complete!  —  Rank: {rank} {rank_subtitle}\n"
                      f"Time: {floor_time:.1f}s  |  Stuns: {self._floor_stuns}  |  "
                      f"Items used: {self._floor_items_used}\n"
-                     f"Time bonus: +{time_bonus}")
+                     f"Time bonus: +{time_bonus}" +
+                     (f"  |  Rank bonus: {rank_bonus_str}" if rank_bonus else ""))
+        # Show style rank overlay briefly
+        self.hud.show_style_rank(rank, rank_subtitle, rank_bonus_str)
+        self._style_rank_timer = 3.0
         if self.level >= self.total_floors:
             self.state = "win"
             # Feature 17: Save high score
@@ -4832,6 +4842,27 @@ class Game(ShowBase):
                                      self.runes_held)
         else:
             self.hud.hide_inventory()
+
+        # ─── Achievement popups ─────────────────────────────────
+        if self._ach_popup_timer > 0:
+            self._ach_popup_timer -= dt
+            if self._ach_popup_timer <= 0:
+                self.hud.hide_achievement()
+        elif self._ach_popup_queue:
+            name, desc = self._ach_popup_queue.pop(0)
+            self.hud.show_achievement(name, desc)
+            self._ach_popup_timer = 3.5
+
+        # ─── Style rank timer ────────────────────────────────────────
+        if self._style_rank_timer > 0:
+            self._style_rank_timer -= dt
+            if self._style_rank_timer <= 0:
+                self.hud.hide_style_rank()
+
+        # ─── Film grain + danger vignette ────────────────────────────
+        grain_intensity = 0.06 + enemy_proximity_factor * 0.09
+        self.hud.update_film_grain(grain_intensity)
+        self.hud.set_danger_alpha(enemy_proximity_factor)
 
         # minimap
         self.hud.update_minimap(
