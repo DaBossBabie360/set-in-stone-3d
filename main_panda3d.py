@@ -228,6 +228,14 @@ LORE_NOTES = [
     "The lanterns flicker when they're near. If the light dies, RUN.",
 ]
 
+ENEMY_ARCHETYPES = {
+    "normal":  {"speed_mul": 1.0,  "scale": 1.0,  "color_tint": (1, 1, 1), "vision": 10},
+    "stalker": {"speed_mul": 1.5,  "scale": 0.8,  "color_tint": (0.6, 0.4, 0.9), "vision": 8},
+    "brute":   {"speed_mul": 0.6,  "scale": 1.4,  "color_tint": (0.9, 0.3, 0.2), "vision": 12},
+    "phantom":  {"speed_mul": 1.2,  "scale": 0.9,  "color_tint": (0.4, 0.8, 0.5), "vision": 9},
+    "lurker":   {"speed_mul": 0.9,  "scale": 1.1,  "color_tint": (0.8, 0.8, 0.2), "vision": 11},
+}
+
 # Closet detection risk
 CLOSET_DETECT_RANGE = 2.5     # tiles - enemy can hear peeking from this range
 CLOSET_DETECT_CHANCE = 0.12   # per-second chance of detection when peeking
@@ -652,27 +660,7 @@ def _gen_door_creak_wav() -> str:
     return path
 
 
-def _gen_jumpscare_wav() -> str:
-    """Sudden loud dissonant sting for damage / jumpscare moments."""
-    sr = 22050; dur = 0.4; n = int(sr * dur)
-    data = []
-    for i in range(n):
-        t = i / sr
-        env = max(0, 1.0 - t / dur) ** 2
-        # Harsh dissonant cluster
-        sting = 0.0
-        for freq, amp in ((165, 0.25), (175, 0.22), (330, 0.15),
-                          (495, 0.10), (233, 0.12)):
-            sting += amp * math.sin(2 * math.pi * freq * t)
-        # Noise burst
-        noise = random.uniform(-1, 1) * 0.20 * max(0, 1.0 - t / 0.15)
-        v = env * (sting + noise)
-        data.append(int(max(-32767, min(32767, v * 20000))))
-    path = os.path.join(tempfile.gettempdir(), "sis3d_jumpscare.wav")
-    with wave.open(path, "w") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
-        w.writeframes(struct.pack(f"<{n}h", *data))
-    return path
+
 
 
 def _gen_breathing_wav() -> str:
@@ -727,6 +715,41 @@ def _gen_echo_step_wav() -> str:
         w.writeframes(struct.pack(f"<{n}h", *data))
     return path
 
+def _gen_jumpscare_wav() -> str:
+    """Ultra-high frequency FM screech (6kHz - 10kHz)."""
+    import math, random, struct, os, tempfile, wave
+    sr = 22050; dur = 0.55; n = int(sr * dur)
+    data = []
+    for i in range(n):
+        t = i / sr
+        # High-tension envelope: instant attack, jagged decay
+        env = max(0, 1.0 - t / dur) ** 0.5
+        if t < 0.01: env = t / 0.01 # Instant pop-in
+        
+        # --- The Piercing Core ---
+        # Carrier starts at 6000Hz and sweeps to 10000Hz
+        carrier = 6000 + (t * 4000)
+        # Modulator creates a 'grating' harmonic texture
+        mod = math.sin(2 * math.pi * 150 * t) * 1200
+        
+        # Main Signal
+        sig = math.sin(2 * math.pi * carrier * t + mod)
+        
+        # --- White Noise 'Static' ---
+        # Adds the 'breath' and 'grit' to the scream
+        noise = random.uniform(-1, 1) * 0.5 * (1.0 - t/0.2)
+        
+        # --- Distortion & Gain ---
+        # Multiply by 8.0 for extreme digital clipping (Square-wave like)
+        v = max(-1.0, min(1.0, (sig + noise) * 8.0)) * env
+        
+        data.append(int(v * 32760))
+        
+    path = os.path.join(tempfile.gettempdir(), "sis3d_ultra_screech.wav")
+    with wave.open(path, "w") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(struct.pack(f"<{n}h", *data))
+    return path
 
 # ── dataclasses ──────────────────────────────────────────────────────
 
@@ -752,6 +775,7 @@ class Enemy:
     step_dist: float = 0.0     # for enemy footstep sounds
     indicator_node: Optional[NodePath] = None  # ? or ! floating above
     indicator_type: str = ""    # cached indicator mode for lifecycle
+    etype: str = "normal"  # "normal", "stalker", "brute"
 
 
 @dataclass
@@ -810,6 +834,7 @@ class Game(ShowBase):
         self._sfx_drone = self._try_load_sfx(_gen_eyes_closed_drone_wav(), 0.0)
         self._sfx_crack = self._try_load_sfx(_gen_stone_crack_wav(), 0.25)
         self._sfx_bgmusic = self._try_load_sfx(_gen_bg_music_wav(), 0.18)
+
         if self._sfx_drone:
             self._sfx_drone.setLoop(True)
         if self._sfx_bgmusic:
@@ -1130,6 +1155,9 @@ class Game(ShowBase):
         self._death_cam_timer = 0.0
         self._death_cam_active = False
 
+        #21. JUmpscare
+        self._jumpscare_timer = 0.0
+        self._jumpscare_node = None
         # main loop
         self.taskMgr.add(self._update, "main_update")
         self.state = "howto"
@@ -2168,12 +2196,21 @@ class Game(ShowBase):
                          and t not in self.pedestals]
             random.shuffle(spawnable)
             for idx, tile in enumerate(spawnable[:n_enemies]):
+                etype = random.choice(list(ENEMY_ARCHETYPES.keys()))
+                stats = ENEMY_ARCHETYPES[etype]
                 wx, wy = self._tw(*tile)
                 node = self._place_enemy_mesh(self._enemy_mesh, wx, wy)
+
+                # Applying a visual difference
+                
+                node.setScale(stats["scale"])
+                node.setColorScale(*stats["color_tint"],1.0)
+
                 patrol = self._make_patrol(tile)
                 heading = random.uniform(0, 360)
+
                 enemy = Enemy(node=node, tile=tile, patrol=patrol,
-                              wx=wx, wy=wy, heading=heading,
+                              wx=wx, wy=wy, etype=etype, heading=heading,
                               bob_phase=random.uniform(0, 6.28))
                 self.enemies.append(enemy)
                 # Feature 1: Eye glow cubes attached to enemy
@@ -2612,13 +2649,8 @@ class Game(ShowBase):
 
         for e in self.enemies:
             # Feature 13: Enemy variety speed modifiers
-            etype = self._enemy_types.get(id(e), "normal")
-            if etype == "stalker":
-                e_spd = spd * 1.45   # fast but lower detection
-            elif etype == "brute":
-                e_spd = spd * 0.6    # slow but wider detection
-            else:
-                e_spd = spd
+            stats = ENEMY_ARCHETYPES.get(e.etype, ENEMY_ARCHETYPES["normal"])
+            e_spd = (ENEMY_BASE_SPEED + self._dynamic_speed_bonus) * stats["speed_mul"]
             e.hearing_cd = max(0, e.hearing_cd - dt)
             e.bob_phase += dt * 3.5
 
@@ -2627,14 +2659,43 @@ class Game(ShowBase):
                 e.stunned_timer = max(0, e.stunned_timer - dt)
                 e.suspicion = max(0, e.suspicion - dt * 0.6)
                 frac = e.stunned_timer / max(0.01, e.stun_max)
-                r = 0.3 + (0.85 - 0.3) * (1 - frac)
-                g = 0.4 + (0.22 - 0.4) * (1 - frac)
-                b = 0.9 + (0.18 - 0.9) * (1 - frac)
-                e.node.setColor(r, g, b, 1)
+                e.node.setColorScale(0.5, 0.6, 1.0, 1.0)
                 self._update_indicator(e)
                 continue
-            e.node.setColor(0.85, 0.22, 0.18, 1)
-
+            e.node.setColorScale(1,1,1,1)
+            stats = ENEMY_ARCHETYPES.get(e.etype, ENEMY_ARCHETYPES["normal"])
+            e.node.setColorScale(*stats["color_tint"], 1.0)
+            # Inside the enemy loop in _update_enemies(self, dt):
+            if e.etype == "blink":
+                # 1. Only trigger the jump on the TRANSITION (the blink)
+                if self.eyes_closed and not self._prev_eyes_closed:
+                    # Use target_tile if hunting/investigating, otherwise use player tile (pt)
+                    goal = e.target_tile if e.target_tile else pt
+                    path = self._enemy_path(e.tile, goal)
+                    
+                    if len(path) > 1:
+                        # Jump 3 tiles closer
+                        jump_idx = min(len(path) - 1, 3)
+                        e.tile = path[jump_idx]
+                        e.wx, e.wy = self._tw(*e.tile)
+                        
+                        # Face the player/target after jumping
+                        dx, dy = goal[0] - e.tile[0], goal[1] - e.tile[1]
+                        e.heading = math.degrees(math.atan2(dx, dy))
+                        
+                        # Visual/Audio feedback
+                        if self._sfx_crack: 
+                            self._sfx_crack.play()
+                        self._trigger_shake(0.05, 0.2)
+                
+                # 2. Update the 3D model's physical position (including the bobbing effect)
+                bob = math.sin(e.bob_phase) * 0.04
+                e.node.setPos(e.wx, e.wy, bob)
+                e.node.setH(e.heading)
+                self._update_indicator(e)
+                
+                # 3. Skip the regular continuous walking logic!
+                continue
             # Vision: check if enemy can see player (requires front-facing + LOS)
             can_see = self._enemy_can_see_player(e, pt)
 
@@ -3124,8 +3185,33 @@ class Game(ShowBase):
             if e.stunned_timer > 0:
                 continue
             if math.hypot(e.wx - self.px, e.wy - self.py) < 0.9:
-                self._lose_life()
+                self._trigger_jumpscare(e)
                 return
+    def _trigger_jumpscare(self, enemy: "Enemy") -> None:
+        self._jumpscare_timer = 1.5  # How long the scare lasts (seconds)
+        
+        # Flash the screen red and shake violently
+        self._trigger_shake(0.35, 0.65)
+        self._damage_flash = 0.65
+        
+        # Play the loud sting
+        if self._sfx_jumpscare:
+            self._sfx_jumpscare.play()
+            
+        # Attach the monster mesh directly to the camera lens!
+        if not self._jumpscare_node:
+            self._jumpscare_node = self._enemy_mesh.copyTo(self.camera)
+            # Position it right in the player's face
+            self._jumpscare_node.setPos(0, 0.7, -0.55) 
+            self._jumpscare_node.setH(180) # Turn it around to look at us
+            
+            # Force it to render over top of walls/objects
+            self._jumpscare_node.setDepthTest(False)
+            self._jumpscare_node.setDepthWrite(False)
+            self._jumpscare_node.setBin("fixed", 60)
+            
+        self._jumpscare_node.setScale(1.0)
+        self._jumpscare_node.show()
 
     def _lose_life(self) -> None:
         self.lives -= 1
@@ -3668,7 +3754,30 @@ class Game(ShowBase):
 
         if self.state in ("gameover", "win", "paused"):
             return task.cont
-
+        # --- JUMPSCARE SEQUENCE ---
+        if getattr(self, '_jumpscare_timer', 0.0) > 0:
+            self._jumpscare_timer -= dt
+            
+            # Dramatic zoom-in & jitter effect on the monster's face
+            if self._jumpscare_node:
+                # Scale it up over time
+                sc = 1.0 + (0.65 - self._jumpscare_timer) * 3.5
+                self._jumpscare_node.setScale(sc)
+                # Jitter it around violently
+                self._jumpscare_node.setX(random.uniform(-0.06, 0.06))
+                self._jumpscare_node.setZ(-0.55 + random.uniform(-0.06, 0.06))
+                
+            # Keep updating the camera shake & red flash during the freeze
+            self._update_camera(dt)
+            self._update_advanced_features(dt) 
+            
+            if self._jumpscare_timer <= 0:
+                # Time's up, hide the face and actually process the death
+                if self._jumpscare_node:
+                    self._jumpscare_node.hide()
+                self._lose_life()
+                
+            return task.cont # Skip the rest of the game logic! (Freezes the world)
         # tutorial + playing
         self._move_player(dt)
         self._collect_items()
@@ -3851,6 +3960,7 @@ class Game(ShowBase):
             enemy_footprints=self._enemy_footprints,
             sound_rings=self._sound_rings,
         )
+        self._prev_eyes_closed = self.eyes_closed
 
         return task.cont
 
