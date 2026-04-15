@@ -3646,13 +3646,13 @@ class Game(ShowBase):
             if "body" in name or "enemy_body" in name:
                 # Body sway: gentle torso twist while moving
                 if moving and not stunned:
-                    sway = math.sin(phase * 2.0) * 1.8 * speed_factor
-                    lean = math.sin(phase * 1.3) * 0.6
+                    sway = math.sin(phase * 2.0) * 2.5 * speed_factor
+                    lean = math.sin(phase * 1.3) * 1.0
                     child.setR(sway)
                     child.setP(lean)
                 else:
                     # Idle breathing sway
-                    sway = math.sin(phase * 0.5) * 0.4
+                    sway = math.sin(phase * 0.5) * 0.8
                     child.setR(sway)
                     child.setP(0)
 
@@ -3941,10 +3941,10 @@ class Game(ShowBase):
             cycle = self._walk_dist / STEP_DISTANCE
             phase = cycle % 1.0
             if int(cycle) % 2 == 0:
-                bob_z = -abs(math.sin(phase * math.pi)) * 0.025
+                bob_z = -abs(math.sin(phase * math.pi)) * 0.035
             else:
-                bob_z = -abs(math.sin(phase * math.pi)) * 0.055
-            roll = math.sin((cycle % 2.0) * math.pi) * 0.6
+                bob_z = -abs(math.sin(phase * math.pi)) * 0.065
+            roll = math.sin((cycle % 2.0) * math.pi) * 0.7
 
         self._head_bob_z = bob_z
 

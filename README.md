@@ -1,18 +1,24 @@
-# Set In Stone 3D
+# BLINK 3D
 
-A first-person stealth/horror game built with Panda3D for a game jam.
+A first-person stealth/horror game built with Panda3D for a game jam. The 3D evolution of [BLINK 2D](https://github.com/DaBossBabie360/blink-2d).
 
-## About
+## The Concept
 
-Your eyes are your prison. **Open them** to scout the dungeon — but you turn to stone, frozen in place. **Close them** (hold SPACE) to move freely — but enemies awaken and hunt you in the dark.
+**Your eyes are your prison.** Open them to scout the dungeon — but you turn to stone, frozen in place. Close them (hold SPACE) to move freely — but enemies awaken and hunt you in the dark.
 
-Survive **3 dungeon floors** of increasing difficulty. Find ancient **runes** scattered through the maze, place them on **stone pedestals** (press E), and reach the **exit** before time runs out. Between floors, choose from **perks** to power up your run.
+Survive 3 dungeon floors of increasing difficulty. Find ancient runes scattered through the maze, place them on stone pedestals, and reach the exit before time runs out.
 
-Five color-coded **enemy types** roam the halls — from fast Stalkers to hulking Brutes — plus a boss called **The Warden** on later floors. Hide in closets, throw rocks to stun, craft distractions, and use the environment to survive.
+## Features
 
-Optional **webcam blink detection** lets your real blinks control the eyes-open/closed mechanic.
+- **First-person 3D** — Full 3D dungeon environment rendered with Panda3D, with mouse-look camera control.
+- **Webcam blink detection** — Your real blinks control whether your eyes are open or closed in-game. Uses OpenCV for real-time eye tracking.
+- **5 enemy types** — Color-coded enemies with distinct behaviors: Stalkers (fast), Brutes (powerful), and more. A boss called The Warden appears on later floors.
+- **Perk system** — Choose upgrades between floors to power up your run.
+- **Crafting and inventory** — Craft noisemakers and distractions from scavenged materials.
+- **Stealth mechanics** — Hide in closets, throw rocks to stun, lockpick doors, and use the environment to survive.
+- **Difficulty and mutators** — Three difficulty presets (Casual, Jam, Nightmare) and three run mutators (Classic, Relentless, Scavenger).
 
-## Run
+## Setup
 
 ```bash
 python3 -m venv .venv
@@ -39,10 +45,8 @@ python3 gamejamgame.py
 | X | Craft selected recipe |
 | I | Toggle inventory |
 | 1 / 2 / 3 | Select item slot / Choose perk between floors |
-| N | Skip perk selection |
 | P | Pause |
 | R | Restart run |
-| ESC | Quit |
 
 ### Title Screen
 | Key | Action |
@@ -51,6 +55,9 @@ python3 gamejamgame.py
 | M | Cycle mutator (Classic / Relentless / Scavenger) |
 | C | Toggle webcam blink detection |
 | B | Calibrate blink threshold |
-| H | How-to guide |
 | ENTER | Start (tutorials first) |
 | N | Skip tutorials |
+
+## See Also
+
+**[BLINK 2D](https://github.com/DaBossBabie360/blink-2d)** — The original 2D top-down prototype built with Pygame.
